@@ -4,8 +4,9 @@ import {migrateLeadSheets} from '../core/lead-sheet-variants.mjs';
  * MIDI HUD / Editor visual - operaciones puras sobre la biblioteca v2.
  * No altera hardware ni mezcla la configuracion de canal global con canciones.
  */
-import {normalizeLibrary,validateLibrary} from "../core/engine-v1.mjs?v=20261128-library2";
-import {normalizeSlot} from "../core/module-visuals.mjs?v=20261016-overlays1";
+import {normalizeLibrary,validateLibrary} from "../core/engine-v1.mjs?v=20261128-icons13d";
+import {normalizeSlot,isActionModule} from "../core/module-visuals.mjs?v=20261128-icons13d";
+import {midiCCFor} from "../core/module-midi.mjs?v=20261128-action13";
 
 const copy=x=>JSON.parse(JSON.stringify(x));
 function requireThat(ok,message){if(!ok)throw Error("Editor MIDI HUD: "+message);}
@@ -185,6 +186,7 @@ export function useModuleAsInitialState(db,songId,index){
 export function modulePurpose(db,songId,index){
  const slot=locate(db.songs,songId,'canción').displaySlots?.[index];
  if(slot?.kind==='expression')return 'expression';
+ if(isActionModule(slot))return 'action';
  if(slot?.stateMode==='effect')return 'effect';
  if(slot?.stateMode==='manual')return 'utility';
  const states=db.states.filter(st=>st.songId===songId);
@@ -245,11 +247,11 @@ export function moduleActivationActions(db,songId,index,active){
 }
 /** Una sola creación para el módulo y su estado, con IDs estables para MIDI. */
 export function addConfiguredModule(db,songId,purpose='control'){
- requireThat(['control','effect','expression','utility'].includes(purpose),'tipo de módulo inválido');
+ requireThat(['control','effect','expression','action','utility'].includes(purpose),'tipo de módulo inválido');
  const index=addModule(db,songId),song=locate(db.songs,songId,'canción'),slot=song.displaySlots[index];
  slot.kind=purpose==='expression'?'expression':'control';
- slot.stateMode=purpose==='control'?'auto':purpose==='effect'?'effect':'manual';
- slot.name=purpose==='control'?'Nuevo estado':purpose==='expression'?'Nueva expresión':purpose==='effect'?'Nuevo efecto':'Nuevo control';
+ slot.stateMode=purpose==='control'?'auto':purpose==='effect'?'effect':purpose==='action'?'action':'manual';
+ slot.name=purpose==='control'?'Nuevo estado':purpose==='expression'?'Nueva expresión':purpose==='effect'?'Nuevo efecto':purpose==='action'?'Nueva acción':'Nuevo control';
  const stateId=purpose==='control'?ensureModuleState(db,songId,index):null;
  if(purpose==='effect'||purpose==='expression')ensureModuleActivation(db,songId,index);
  return {index,stateId};
@@ -259,7 +261,7 @@ export function renameModule(db,songId,index,name){
  requireThat(slot&&typeof name==='string'&&name.length<=80,'nombre de módulo inválido');
  const automatic=modulePurpose(db,songId,index)==='control';
  slot.name=name;
- const id=automatic?ensureModuleState(db,songId,index):db.states.find(st=>st.songId===songId&&st.displayIndex===index)?.id??null;
+ const id=automatic?ensureModuleState(db,songId,index):['action','effect','expression'].includes(modulePurpose(db,songId,index))?null:db.states.find(st=>st.songId===songId&&st.displayIndex===index)?.id??null;
  if(id)db.states.find(st=>st.id===id).name=name;
  if(['effect','expression'].includes(modulePurpose(db,songId,index)))
   for(const state of db.states.filter(st=>st.songId===songId))
@@ -267,12 +269,24 @@ export function renameModule(db,songId,index,name){
  return id;
 }
 export function setModulePurpose(db,songId,index,purpose){
- requireThat(['control','effect','expression','utility'].includes(purpose),'tipo de módulo inválido');
+ requireThat(['control','effect','expression','action','utility'].includes(purpose),'tipo de módulo inválido');
  const song=locate(db.songs,songId,'canción'),slot=song.displaySlots?.[index];
  requireThat(slot,'módulo inexistente');
- const previous=modulePurpose(db,songId,index);
- slot.kind=purpose==='expression'?'expression':'control';slot.stateMode=purpose==='control'?'auto':purpose==='effect'?'effect':'manual';
+ const previous=modulePurpose(db,songId,index),previousCC=midiCCFor(slot);
+ if(purpose!=='action'&&previous==='action')slot.action=false;
+ if(purpose==='action'){
+  // Retain the prior configured message, without inventing a new default CC.
+  if(slot.midiValue!=null&&slot.midiCC==null&&previousCC!=null)slot.midiCC=previousCC;
+  delete slot.expressionCC;delete slot.expressionMin;delete slot.expressionMax;
+  delete slot.midiMode;delete slot.midiOffValue;delete slot.indicatorId;
+  for(const st of db.states.filter(st=>st.songId===songId)){
+   if(st.displayIndex===index)st.displayIndex=null;
+   for(const ind of st.indicators||[])if(ind.displayIndex===index)ind.displayIndex=null;
+  }
+ }
+ slot.kind=purpose==='expression'?'expression':'control';slot.stateMode=purpose==='control'?'auto':purpose==='effect'?'effect':purpose==='action'?'action':'manual';
  const state=db.states.find(st=>st.songId===songId&&st.displayIndex===index);
+ if(purpose==='action')return null;
  if(purpose==='control'){
   if(previous!=='control')
    for(const st of db.states.filter(st=>st.songId===songId))
@@ -288,7 +302,11 @@ export function setModulePurpose(db,songId,index,purpose){
   if(song.stateIds.length>1)deleteState(db,state.id);
   else{state.displayIndex=null;state.name='Estado inicial';}
  }
- if(!used&&(purpose==='effect'||purpose==='expression'))ensureModuleActivation(db,songId,index);
+ if(purpose==='effect'||purpose==='expression'){
+  if(used)state.displayIndex=null;
+  ensureModuleActivation(db,songId,index);
+  return null;
+ }
  return used?state.id:null;
 }
 function freeControlModule(db,song,preferred=null,blankOnly=false){
@@ -324,6 +342,7 @@ export function assignStateModule(db,songId,stateId,index,{replace=false}={}){
  const song=locate(db.songs,songId,'canción'),state=locate(db.states,stateId,'estado');
  requireThat(state.songId===songId,'el estado no pertenece a la canción');
  requireThat(index===null||(Number.isInteger(index)&&index>=0&&index<(song.displaySlots||[]).length),'módulo inexistente');
+ requireThat(index===null||!['effect','expression','action'].includes(modulePurpose(db,songId,index)),'solo un módulo de estado puede vincularse a un estado musical');
  const occupant=index===null?null:db.states.find(st=>st.songId===songId&&st.displayIndex===index&&st.id!==stateId);
  requireThat(!occupant||replace,'el módulo ya tiene un estado asociado');
  if(occupant)occupant.displayIndex=null;

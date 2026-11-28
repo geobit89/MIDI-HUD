@@ -403,6 +403,64 @@ body.state-edit-mode{height:100dvh;min-height:0;max-height:100dvh;overflow:hidde
 
 }
 
+
+/* MIDI editor uses the visible screen rather than the layout viewport under a keyboard. */
+#midiModuleDialog{position:fixed;inset:auto;left:var(--midi-cx,50%);top:var(--midi-cy,50%);transform:translate(-50%,-50%);margin:0;width:min(520px,calc(var(--midi-vw,100vw) - 24px));max-width:none;max-height:calc(var(--midi-vh,100dvh) - 24px);padding:clamp(10px,3vw,18px);overflow:auto;overscroll-behavior:contain}
+#midiModuleDialog .dialog-heading{position:sticky;top:0;z-index:2;background:#101A27;margin-bottom:8px}
+#midiModuleDialog .preset-values{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;white-space:normal;padding:4px 0}
+#midiModuleDialog .preset-values>div{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#192638;border:1px solid var(--line);border-radius:10px;min-width:0;padding:5px 8px;gap:1px}
+#midiModuleDialog .preset-values>div>span{font-size:clamp(12px,3vw,15px);line-height:1.25}
+#midiModuleDialog .direct-number,#midiModuleDialog .preset-values input{font-size:clamp(20px,6vw,32px);line-height:1.1;min-height:34px;width:100%;text-align:center;max-width:100%;padding:3px}
+#midiModuleDialog[data-compact=true] .module-preview{min-height:58px;padding:12px 8px;margin:4px 0 6px}
+#midiModuleDialog[data-compact=true] .module-preview strong{font-size:17px}
+#midiModuleDialog[data-compact=true] .module-preview small{font-size:12px}
+#midiModuleDialog[data-compact=true] .dialog-heading{margin-bottom:4px}
+#midiModuleDialog[data-compact=true] .dialog-heading h2{font-size:18px}
+#midiModuleDialog[data-compact=true] .preset-values{gap:5px;padding:3px 0}
+#midiModuleDialog[data-compact=true] .preset-values>div{padding:3px 5px}
+#midiModuleDialog[data-compact=true] .midi-learn,#midiModuleDialog[data-compact=true] .segment button{min-height:34px;padding:4px 6px}
+#midiModuleDialog input{scroll-margin-block:38px 8px}
+
+
+/* Module editor fits the visible viewport, including keyboards, and keeps
+   the close control accessible even when the song contains many states. */
+#moduleSettingsDialog{position:fixed;inset:auto;left:var(--midi-cx,50%);top:var(--midi-cy,50%);transform:translate(-50%,-50%);margin:0;width:min(560px,calc(var(--midi-vw,100vw) - 24px));max-width:none;max-height:calc(var(--midi-vh,100dvh) - 24px);padding:clamp(10px,2vw,16px);overflow:auto;overscroll-behavior:contain}
+#moduleSettingsDialog .dialog-heading{position:sticky;top:0;z-index:3;background:#101A27;margin-bottom:6px}
+#moduleSettingsDialog .dialog-heading h2{font-size:19px}
+#moduleSettingsDialog .module-preview{min-height:68px;padding:14px 10px;margin:4px 0 8px}
+#moduleSettingsDialog .module-preview strong{font-size:18px}
+#moduleSettingsDialog .module-preview small,#settingsGlyph{font-size:13px}
+#moduleSettingsDialog .edit-field{padding:3px 0;gap:6px}
+#moduleSettingsDialog .edit-field input{margin-top:2px;padding:5px 8px;min-height:34px}
+#moduleSettingsDialog .segment{margin:8px 0;flex-wrap:wrap}
+#moduleSettingsDialog .segment button{padding:6px 3px;min-height:34px;font-size:clamp(11px,2.8vw,13px)}
+#moduleSettingsDialog .edit-label{margin:7px 0 4px}
+#moduleSettingsDialog .module-palette{grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
+#moduleSettingsDialog .module-palette button{max-width:34px;width:100%;justify-self:center}
+#moduleSettingsDialog .module-icon-field{min-width:0;margin:6px 0}
+#moduleIconGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#moduleIconGrid button{min-width:0;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 2px;font-size:12px;line-height:1.15;background:#192638;border:1px solid #334155}
+#moduleIconGrid button[aria-pressed="true"]{background:#302347;border-color:#b49af5}
+.module-icon-glyph{display:grid;place-items:center;min-height:22px;color:#b49af5;font-size:17px;font-weight:600}
+.module-icon-glyph svg,#settingsGlyph svg{display:block;width:1.35em;height:1.35em}
+#moduleSettingsDialog .edit-field>span:last-child{min-width:0}
+#moduleSettingsDialog .edit-field input{width:100%;min-width:0;box-sizing:border-box}
+#moduleSettingsDialog .module-palette{grid-template-columns:repeat(5,minmax(0,1fr))}
+#moduleSettingsDialog [hidden]{display:none!important}
+#moduleSettingsDialog .toggle-row{padding:5px 0}
+#moduleSettingsDialog #moduleActivation{margin:8px 0;padding:8px}
+#moduleSettingsDialog #moduleActivation h3{margin:0 0 4px}
+#moduleSettingsDialog #moduleActivation .help{margin:4px 0;font-size:12px}
+#moduleSettingsDialog .activation-row{grid-template-columns:minmax(0,1fr) minmax(104px,.65fr);gap:6px;padding:4px 0;margin:0;font-size:14px}
+#moduleSettingsDialog .activation-row select{min-width:0;padding:5px 7px;min-height:34px}
+#moduleSettingsDialog .dialog-actions{margin-top:8px}
+#moduleSettingsDialog :is(input,select,button){scroll-margin-block:44px 8px}
+@media(min-width:800px) and (max-height:740px){
+ #moduleSettingsDialog{width:min(640px,calc(var(--midi-vw,100vw) - 24px))}
+ #moduleSettingsDialog .module-palette{grid-template-columns:repeat(10,minmax(0,1fr))}
+ #moduleIconGrid{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+
 </style>
 </head>
 <body>
@@ -555,14 +613,14 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
     </div>
     <dialog id="moduleAddDialog" class="editor-dialog" aria-labelledby="moduleAddTitle">
       <div class="dialog-heading"><h2 id="moduleAddTitle">Añadir módulo</h2><button id="moduleAddX" class="dialog-x" type="button" aria-label="Cerrar">×</button></div>
-      <div class="module-add-options"><button id="moduleAdd" type="button" class="add-option"><span class="type-icon"><svg viewBox="0 0 36 36" width="34" height="34" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M6.4 1.4h6a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5h-6a5 5 0 0 1-5-5v-6a5 5 0 0 1 5-5z M6.4 4.4h6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z"/><path fill-rule="evenodd" d="M6.4 18.6h6a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5h-6a5 5 0 0 1-5-5v-6a5 5 0 0 1 5-5z M6.4 21.6h6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z"/><path fill-rule="evenodd" d="M23.6 1.4h6a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5h-6a5 5 0 0 1-5-5v-6a5 5 0 0 1 5-5z M23.6 4.4h6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z"/><path fill-rule="evenodd" d="M23.6 18.6h6a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5h-6a5 5 0 0 1-5-5v-6a5 5 0 0 1 5-5z M23.6 21.6h6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z"/></svg></span><span class="option-copy"><strong>Estado musical</strong><small>Selecciona un sonido o configuración.</small></span><span aria-hidden="true" class="option-arrow">›</span></button><button id="moduleEffectAdd" type="button" class="add-option"><span class="type-icon"><svg viewBox="0 0 120 84" width="42" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 65V19H43M16 41H38M70 19L104 65M104 19L70 65"/></svg></span><span class="option-copy"><strong>Efecto</strong><small>Activa o desactiva una función.</small></span><span aria-hidden="true" class="option-arrow">›</span></button><button id="moduleExpressionAdd" type="button" class="add-option"><span class="type-icon"><svg viewBox="0 0 180 84" width="46" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 19H45M16 19V65H45M16 42H40M72 19L106 65M106 19L72 65M133 65V19H151C173 19 173 45 151 45H133"/></svg></span><span class="option-copy"><strong>Expresión</strong><small>Controla un parámetro variable.</small></span><span aria-hidden="true" class="option-arrow">›</span></button></div>
+      <div class="module-add-options"><button id="moduleAdd" type="button" class="add-option"><span class="type-icon"><svg viewBox="0 0 36 36" width="34" height="34" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M6.4 1.4h6a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5h-6a5 5 0 0 1-5-5v-6a5 5 0 0 1 5-5z M6.4 4.4h6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z"/><path fill-rule="evenodd" d="M6.4 18.6h6a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5h-6a5 5 0 0 1-5-5v-6a5 5 0 0 1 5-5z M6.4 21.6h6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z"/><path fill-rule="evenodd" d="M23.6 1.4h6a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5h-6a5 5 0 0 1-5-5v-6a5 5 0 0 1 5-5z M23.6 4.4h6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z"/><path fill-rule="evenodd" d="M23.6 18.6h6a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5h-6a5 5 0 0 1-5-5v-6a5 5 0 0 1 5-5z M23.6 21.6h6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z"/></svg></span><span class="option-copy"><strong>Estado musical</strong><small>Selecciona un sonido o configuración.</small></span><span aria-hidden="true" class="option-arrow">›</span></button><button id="moduleEffectAdd" type="button" class="add-option"><span class="type-icon"><svg viewBox="0 0 120 84" width="42" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 65V19H43M16 41H38M70 19L104 65M104 19L70 65"/></svg></span><span class="option-copy"><strong>Efecto</strong><small>Activa o desactiva una función.</small></span><span aria-hidden="true" class="option-arrow">›</span></button><button id="moduleExpressionAdd" type="button" class="add-option"><span class="type-icon"><svg viewBox="0 0 180 84" width="46" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 19H45M16 19V65H45M16 42H40M72 19L106 65M106 19L72 65M133 65V19H151C173 19 173 45 151 45H133"/></svg></span><span class="option-copy"><strong>Expresión</strong><small>Controla un parámetro variable.</small></span><span aria-hidden="true" class="option-arrow">›</span></button><button id="moduleActionAdd" type="button" class="add-option"><span class="type-icon"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h8l-1 8 11-12h-8l1-8Z"/></svg></span><span class="option-copy"><strong>Acción</strong><small>Función puntual, sin estado persistente.</small></span><span aria-hidden="true" class="option-arrow">›</span></button></div>
       <button id="moduleAddClose" class="dialog-wide" type="button">Cancelar</button>
     </dialog>
     <dialog id="moduleLayoutDialog" class="editor-dialog" aria-labelledby="moduleLayoutTitle"><div class="dialog-heading"><h2 id="moduleLayoutTitle">Distribución</h2><button id="moduleLayoutX" class="dialog-x" type="button" aria-label="Cerrar">×</button></div><div class="segment" aria-label="Modo de distribución"><button id="layoutAuto" type="button">Automática</button><button id="layoutManual" type="button">Personalizada</button></div><select id="moduleLayout" hidden><option value="auto">Automática</option><option value="manual">Personalizada</option></select><input id="moduleRowBreak" type="checkbox" hidden><div id="layoutPreview" class="layout-preview" aria-label="Vista previa de la distribución"></div><div class="layout-controls"><button id="moduleUp" type="button" aria-label="Mover antes">←</button><button id="layoutBreak" type="button" aria-label="Empezar una fila nueva">↵ Nueva fila</button><button id="moduleDown" type="button" aria-label="Mover después">→</button></div><div class="dialog-actions"><button id="moduleLayoutClose" type="button">Cancelar</button><button id="moduleLayoutApply" class="dialog-primary" type="button">Aplicar</button></div></dialog>
-    <dialog id="moduleSettingsDialog" class="editor-dialog" aria-labelledby="moduleSettingsTitle"><div class="dialog-heading"><h2 id="moduleSettingsTitle">Editar módulo</h2><button id="moduleSettingsX" class="dialog-x" type="button" aria-label="Cerrar">×</button></div><span id="selectedModuleLabel" hidden></span><p id="stateSelectionNote" hidden></p><div id="settingsPreview" class="module-preview"><span id="settingsStar" class="preview-star">☆</span><span id="settingsDevice" class="preview-device"></span><div><strong id="settingsName"></strong><small id="settingsSub"></small></div></div>
+    <dialog id="moduleSettingsDialog" class="editor-dialog" aria-labelledby="moduleSettingsTitle"><div class="dialog-heading"><h2 id="moduleSettingsTitle">Editar módulo</h2><button id="moduleSettingsX" class="dialog-x" type="button" aria-label="Cerrar">×</button></div><span id="selectedModuleLabel" hidden></span><p id="stateSelectionNote" hidden></p><div id="settingsPreview" class="module-preview"><span id="settingsStar" class="preview-star">☆</span><span id="settingsDevice" class="preview-device"></span><div><strong id="settingsName"></strong><small id="settingsSub"></small><span id="settingsGlyph" aria-hidden="true" hidden></span></div></div>
 <label class="edit-field"><span aria-hidden="true">Aa</span><span>Nombre<input id="moduleName" maxlength="80" placeholder="Intro, Verso, Coro…"></span></label><label class="edit-field"><span aria-hidden="true">≡</span><span>Descripción<input id="moduleSub" maxlength="75"></span></label><label class="edit-field"><span aria-hidden="true">▣</span><span>Dispositivo<input id="moduleDeviceTag" maxlength="16" placeholder="GT, MIDI, EXP…"></span></label>
-<div class="segment" aria-label="Tipo de módulo"><button id="kindControl" type="button">Estado</button><button id="kindEffect" type="button">Efecto</button><button id="kindExpression" type="button">Expresión</button><button id="kindUtility" type="button" hidden>Auxiliar</button></div><select id="moduleKind" hidden><option value="control">Estado musical</option><option value="effect">Efecto</option><option value="expression">Expresión</option><option value="utility">Control auxiliar</option></select>
-<p class="edit-label">Color</p><div id="modulePalette" class="module-palette"></div><select id="moduleColorPreset" hidden></select><input id="moduleColor" type="text" value="#075eff" hidden><select id="moduleIcon" hidden></select>
+<div class="segment" aria-label="Tipo de módulo"><button id="kindControl" type="button">Estado</button><button id="kindEffect" type="button">Efecto</button><button id="kindExpression" type="button">Expresión</button><button id="kindAction" type="button">Acción</button><button id="kindUtility" type="button" hidden>Auxiliar</button></div><select id="moduleKind" hidden><option value="control">Estado musical</option><option value="effect">Efecto</option><option value="expression">Expresión</option><option value="action">Acción</option><option value="utility">Control auxiliar</option></select>
+<p class="edit-label">Color</p><div id="modulePalette" class="module-palette"></div><select id="moduleColorPreset" hidden></select><input id="moduleColor" type="text" value="#075eff" hidden><div class="module-icon-field" id="moduleIconField"><p class="edit-label" id="moduleIconLabel">Icono</p><div id="moduleIconGrid" role="group" aria-labelledby="moduleIconLabel"></div><p id="legacyModuleIcon" class="help" hidden>Icono anterior conservado. Elige una opción para sustituirlo.</p><select id="moduleIcon" hidden aria-label="Icono del módulo"></select></div>
 <div id="initialToggleRow" class="toggle-row"><span>Estado inicial</span><button id="stateMakeInitial" type="button" class="toggle-switch" role="switch" aria-label="Estado inicial"></button></div><select id="songInitial" hidden></select><p id="statesInitialStatus" hidden></p><label class="toggle-row">Visible en LIVE<input id="moduleVisible" type="checkbox" role="switch" class="toggle-input"></label><input id="moduleHidden" type="checkbox" hidden>
 <label class="field" id="patchField">Referencia patch GT (informativa)<input id="statePatch" type="text" inputmode="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" pattern="[A-Za-z0-9\-]*" placeholder="Ej.: U01-1 o P50-5"></label>
 <section id="moduleActivation" class="section-card" hidden>
@@ -705,7 +763,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 </div>
 <input id="importFile" type="file" accept=".json,application/json" hidden>
 <input id="catalogFile" type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values" hidden>
-<dialog id="appConfirmDialog" class="editor-dialog confirm-dialog" aria-labelledby="appConfirmTitle"><div class="alert-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/></svg></div><h2 id="appConfirmTitle"></h2><p id="appConfirmMessage"></p><div class="dialog-actions"><button id="appConfirmCancel" type="button" autofocus>Cancelar</button><button id="appConfirmContinue" type="button" class="dialog-primary">Continuar</button></div></dialog><script type="module" src="./v3.mjs?v=20261128-editor8i"></script>
+<dialog id="appConfirmDialog" class="editor-dialog confirm-dialog" aria-labelledby="appConfirmTitle"><div class="alert-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/></svg></div><h2 id="appConfirmTitle"></h2><p id="appConfirmMessage"></p><div class="dialog-actions"><button id="appConfirmCancel" type="button" autofocus>Cancelar</button><button id="appConfirmContinue" type="button" class="dialog-primary">Continuar</button></div></dialog><script type="module" src="./v3.mjs?v=20261128-icons13d"></script>
 </div>
 </body>
 </html>

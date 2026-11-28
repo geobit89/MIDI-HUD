@@ -1,6 +1,6 @@
 import {moduleRows} from "../core/layout-v3.4.mjs";
 import {normalizeMeter,meterLabel,meterGroups,beatCount,groupBoundaries,resizeScore} from "../core/meter.mjs";
-import {midiModuleText,midiCCFor,expressionRange,validateModuleMidi,midiLearnCCs,matchesMidiLearn} from "../core/module-midi.mjs?v=20261128-editor8e";
+import {midiModuleText,midiCCFor,expressionRange,validateModuleMidi,midiLearnCCs,matchesMidiLearn} from "../core/module-midi.mjs?v=20261128-action13";
 import {createBrowserMidiSession} from "../core/midi-session-browser.mjs";
 import {connectBleMidi} from "../core/midi-ble-android.mjs";
 import {readSettings} from "../core/settings-v1.mjs";
@@ -9,10 +9,10 @@ import {appStorage as localStorage,appSessionStorage as sessionStorage} from "..
 import {scanNotation} from "./chord-notation.mjs";
 import {prepareLeadSheetSave,convertLeadSheetDraft} from "./sheet-save.mjs?v=20261128-editor8e";
 import {LIBRARY_KEY,BACKUP_KEY,readLibrarySource,saveLibrary,replaceLibrary} from "../core/library-storage.mjs?v=20261127-drive7";
-import {normalizeLibrary,validateLibrary,REPERTOIRE_CONTEXT_ID,repertoireContext} from "../core/engine-v1.mjs?v=20261128-editor8e";
+import {normalizeLibrary,validateLibrary,REPERTOIRE_CONTEXT_ID,repertoireContext} from "../core/engine-v1.mjs?v=20261128-icons13d";
 import {resolveLiveSelection} from "../core/live-selection-v34.mjs?v=20261128-library2";
 import {installCloudSync} from "../core/sync-ui.mjs?v=20261127-drive7";
-import {MODULE_COLORS,MODULE_ICONS,normalizeSlot,resolveModuleVisual} from "../core/module-visuals.mjs?v=20261128-editor8e";
+import {MODULE_COLORS,MODULE_ICONS,normalizeSlot,resolveModuleVisual,paintModuleIcon} from "../core/module-visuals.mjs?v=20261128-icons13d";
 import {parseLeadSheetText,formatLeadSheetText} from "./lead-sheet-text.mjs?v=20261128-editor8e";
 import {findRecoverable,mergeRecoveredRepertoire} from "./recovery-v1.mjs?v=20261127-drive7";
 import {resolveLeadSheet,createLeadSheetVariant,selectPlaylistLeadSheet,addSongToPlaylist,syncDefaultLeadSheet} from "../core/lead-sheet-variants.mjs";
@@ -26,7 +26,7 @@ import {
  newStateWithModule,duplicateStateWithModule,assignStateModule,setInitialState,useModuleAsInitialState,ensureModuleState,
  addConfiguredModule,renameModule,setModulePurpose,modulePurpose,deleteSelectedModule,
  moduleActivation,setModuleActiveOnEntry,moduleActivationActions
-} from "./editor-model.mjs?v=20261128-editor8e";
+} from "./editor-model.mjs?v=20261128-icons13d";
 
 /**
  * Editor MIDI HUD v3
@@ -183,7 +183,7 @@ function createSelectedModuleState(){
 }
 function currentSlot(i=activeModule){return currentSong().displaySlots?.[i]||{};}
 function linkedState(i=activeModule){
- if(!Number.isInteger(i))return null;
+ if(!Number.isInteger(i)||['effect','expression','action'].includes(modulePurpose(working,activeSong,i)))return null;
  return working.states.find(x=>x.songId===activeSong&&x.displayIndex===i)||null;
 }
 function notice(message,error=false){
@@ -545,10 +545,10 @@ function renderModules(){
  $("moduleUp").disabled=!hasModule||activeModule===0;
  $("moduleDown").disabled=!hasModule||activeModule===slots.length-1;
  $("moduleAdd").disabled=slots.length>=256;
- for(const id of ['moduleEffectAdd','moduleExpressionAdd','moduleUtilityAdd'])$(id).disabled=slots.length>=256;
+ for(const id of ['moduleEffectAdd','moduleExpressionAdd','moduleActionAdd','moduleUtilityAdd'])$(id).disabled=slots.length>=256;
  for(const id of ['moduleName','moduleSub','moduleDeviceTag','moduleKind','moduleHidden','moduleColor','moduleColorPreset','moduleIcon','moduleLinkedState','moduleRowBreak'])$(id).disabled=!hasModule;
  const area=$(activeTab==="midi"?"midiModuleSelection":"moduleGrid");area.replaceChildren();
- if(!slots.length)area.append(make('p','Sin módulos. Añade un estado musical, efecto o expresión.','help'));
+ if(!slots.length)area.append(make('p','Sin módulos. Añade un estado musical, efecto, expresión o acción.','help'));
  for(let i=0;i<slots.length;i++){
   const slot=normalSlot(i),connected=linkedState(i);
   const tile=button("",()=>{activeModule=i;activeState=connected?.id??null;renderStates();},
@@ -579,7 +579,7 @@ function renderModules(){
   $("moduleColorPreset").add(new Option("Personalizado",visual.color));
   $("moduleColorPreset").value=visual.color;
  }
- entries("moduleIcon",MODULE_ICONS.map(x=>[x.id,(x.glyph?x.glyph+" · ":"")+x.label]),slot.icon);
+ entries("moduleIcon",MODULE_ICONS.map(x=>[x.id,x.label]),slot.icon);
  const stateChoices=[["","Sin estado asociado"]],stateSelect=$("moduleLinkedState");
  let createValue='__create_module_state__';
  while(currentSong().stateIds.includes(createValue))createValue+='_';
@@ -590,6 +590,7 @@ function renderModules(){
   stateChoices.push([id,state.name+(state.displayIndex==null?' · Sin módulo':' · Módulo '+(state.displayIndex+1))]);
  }
  entries(stateSelect,stateChoices,linkedState()?.id||'');
+ stateSelect.disabled=!hasModule||['effect','expression','action'].includes(modulePurpose(working,activeSong,activeModule));
  renderModuleActivation();renderModuleDialog();
 }
 function paintEditorTile(tile,index){
@@ -655,10 +656,11 @@ function fitMidiTiles(area){
 }
 function changeModulePage(delta){activeModule=null;activeState=null;modulePage+=delta;renderStates();layoutModuleGrid();}
 let colorDraft=null;
-const kinds=[['kindControl','control'],['kindEffect','effect'],['kindExpression','expression'],['kindUtility','utility']];
+const kinds=[['kindControl','control'],['kindEffect','effect'],['kindExpression','expression'],['kindAction','action'],['kindUtility','utility']];
 function paintDialogPreview(prefix,color){
  const slot=normalSlot(activeModule),visual=resolveModuleVisual({...slot,color:color||slot.color},activeModule).active;
  const preview=$(prefix+'Preview');preview.style.background=visual.background;preview.style.color=visual.foreground;
+ if(prefix==='settings')paintModuleIcon($('settingsGlyph'),slot.icon);
  $(prefix+'Name').textContent=slot.name;$(prefix+'Sub').textContent=slot.sub;
  $(prefix+'Device').textContent=slot.deviceTag;$(prefix+'Device').hidden=!slot.deviceTag;
  $(prefix+'Star').hidden=!currentState()||currentState().id!==currentSong().initialStateId;
@@ -668,6 +670,16 @@ function renderModuleDialog(){
  const type=$('moduleKind').value;
  for(const [id,value] of kinds){$(id).setAttribute('aria-pressed',String(type===value));$(id).disabled=!has;}
  $('kindUtility').hidden=type!=='utility';
+ $('moduleIconField').hidden=!has;
+ const iconGrid=$('moduleIconGrid');iconGrid.replaceChildren();
+ const selectedIcon=normalSlot(activeModule).icon;
+ $('legacyModuleIcon').hidden=MODULE_ICONS.some(item=>item.id===selectedIcon);
+ for(const item of MODULE_ICONS){
+  const choice=button('',()=>{setSlotProperty('icon',item.id);renderModuleDialog();});
+  choice.type='button';choice.dataset.icon=item.id;choice.setAttribute('aria-pressed',String(selectedIcon===item.id));choice.setAttribute('aria-label',item.label);choice.disabled=!has;
+  const glyph=document.createElement('span');glyph.className='module-icon-glyph';paintModuleIcon(glyph,item.id,{editor:true});
+  const label=document.createElement('span');label.textContent=item.label;choice.append(glyph,label);iconGrid.append(choice);
+ }
  $('moduleVisible').checked=!slot.hidden;$('moduleVisible').disabled=!has;
  $('patchField').hidden=!currentState();$('stateCopy').disabled=!has&&!currentState();
  paintDialogPreview('settings');
@@ -799,7 +811,7 @@ function applyModuleLayout(){
 }
 function openModuleSettings(){
  if(!Number.isInteger(activeModule)&&!currentState())return;
- if(!$("moduleSettingsDialog").open)$("moduleSettingsDialog").showModal();
+ if(!$("moduleSettingsDialog").open)$("moduleSettingsDialog").showModal();fitMidiDialog();
 }
 function requestModuleDeletion(){
  if($("moduleDeleteSelected").disabled||!Number.isInteger(activeModule))return;
@@ -1222,11 +1234,28 @@ function resetMidiFields(){
  setMidiNumber("midiDraftOff","midiOffDisplay",slot.midiOffValue??0);setMidiNumber("midiDraftMin","midiMinDisplay",min);setMidiNumber("midiDraftMax","midiMaxDisplay",max);
  refreshMidiDraft();
 }
+// Account for the visual viewport, including the native on-screen keyboard.
+function fitMidiDialog(){
+ const vv=window.visualViewport,h=vv?.height||window.innerHeight,w=vv?.width||window.innerWidth;
+ if(!h||!w)return;
+ for(const id of ['midiModuleDialog','moduleSettingsDialog']){
+  const dialog=$(id);if(!dialog?.open)continue;
+  dialog.style.setProperty('--midi-vh',h+'px');dialog.style.setProperty('--midi-vw',w+'px');
+  dialog.style.setProperty('--midi-cx',((vv?.offsetLeft||0)+w/2)+'px');
+  dialog.style.setProperty('--midi-cy',((vv?.offsetTop||0)+h/2)+'px');
+  dialog.dataset.compact=String(h<560);
+  const active=document.activeElement;
+  if(active?.matches?.('input')&&dialog.contains(active))active.scrollIntoView?.({block:'nearest',inline:'nearest'});
+ }
+}
+window.addEventListener?.('resize',fitMidiDialog);
+window.visualViewport?.addEventListener('resize',fitMidiDialog);
+window.visualViewport?.addEventListener('scroll',fitMidiDialog);
 function openMidiModule(){
  if(!Number.isInteger(activeModule)||!currentSong().displaySlots?.[activeModule])return;
  resetMidiFields();
  $("midiDialogError").hidden=true;$("midiLearnStatus").hidden=true;$("midiLearnChoice").hidden=true;
- $("midiModuleDialog").showModal();
+ $("midiModuleDialog").showModal();fitMidiDialog();
 }
 function stopMidiLearn(){
  ++learnToken;learnActive=false;learnPhase=0;learnOn=null;
@@ -1486,6 +1515,7 @@ function register(){
  $("moduleAdd").onclick=()=>addEditorModule('control');
  $("moduleEffectAdd").onclick=()=>addEditorModule('effect');
  $("moduleExpressionAdd").onclick=()=>addEditorModule('expression');
+ $("moduleActionAdd").onclick=()=>addEditorModule('action');
  $("moduleUtilityAdd").onclick=()=>addEditorModule('utility');
  for(const [id,delta] of [["moduleUp",-1],["moduleDown",1]])$(id).onclick=()=>{if(Number.isInteger(layoutSelection))moveLayoutTo(layoutSelection,layoutSelection+delta);};
  $("moduleRemove").onclick=()=>{
@@ -1524,8 +1554,8 @@ function register(){
  $("moduleDeviceTag").oninput=()=>setSlotProperty("deviceTag",$("moduleDeviceTag").value);
  $("moduleKind").onchange=()=>{
   if(!Number.isInteger(activeModule))return;
-  activeState=setModulePurpose(working,activeSong,activeModule,$("moduleKind").value);
-  dirty();renderStates();renderSong();
+  try{activeState=setModulePurpose(working,activeSong,activeModule,$("moduleKind").value);dirty();renderStates();renderSong();}
+  catch(error){renderStates();notice(error.message,true);}
  };
  $("moduleLayout").onchange=()=>changeLayoutMode($("moduleLayout").value);
  $("moduleRowBreak").onchange=toggleLayoutBreak;

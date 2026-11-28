@@ -61,7 +61,9 @@
     const song=library.songs.find(s=>s.id===vm.song.id);
     const index=Number(node.dataset.hudIndex);
     if(!song||!Number.isInteger(index)||index<0||index>=song.displaySlots.length)return;
-    const state=library.states.find(s=>s.songId===song.id&&s.displayIndex===index);
+    const slot=song.displaySlots[index];
+    if(slot.kind==='expression'||slot.stateMode==='effect'){engine.dispatch({type:"PREVIEW_EFFECT",index});return;}
+    const state=slot.kind==='expression'||slot.stateMode==='manual'?null:library.states.find(s=>s.songId===song.id&&s.displayIndex===index);
     engine.dispatch(state?{type:"PREVIEW_STATE",stateId:state.id}:{type:"PREVIEW_MODULE",index});
   }
   grid?.addEventListener("click",event=>{

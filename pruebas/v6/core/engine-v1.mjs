@@ -1,12 +1,12 @@
 import {beatCount,normalizeMeter} from "./meter.mjs";
-import {validateModuleMidi,midiCCFor,expressionRange} from "./module-midi.mjs";
+import {validateModuleMidi,midiCCFor,expressionRange} from "./module-midi.mjs?v=20261128-action13";
 import {createClockTracker} from './midi-clock.mjs';
 /**
  * MIDI HUD - Motor de visualizacion v1.0 (MIDI 1.0).
  * Sin DOM, audio, temporizadores, redes ni envio MIDI.
  * Los datos de cancion no contienen el canal de recepcion: es un ajuste global.
  */
-import {validModuleColor,validModuleIcon} from "./module-visuals.mjs";
+import {validModuleColor,validModuleIcon,isActionModule} from "./module-visuals.mjs?v=20261128-icons13d";
 import {resolveLeadSheet} from './lead-sheet-variants.mjs';
 export const ENGINE_VERSION = "1.0.0-beta.1";
 export const SCHEMA_VERSION = "2.0.0";
@@ -271,6 +271,7 @@ export function createEngine(source, {midiChannel=1,repertoireId=null,songId=nul
     if(state.activeSongId===null){insist(rep&&!rep.songIds.length,'la actualización cambia el repertorio activo');return;}
     insist(rep&&song&&current&&rep.songIds.includes(song.id)&&song.stateIds.includes(current.id),'la actualización elimina la canción o el estado activo; se conserva la biblioteca anterior');
     const indicators=new Set((current.indicators||[]).map(i=>i.id));
+    (song.displaySlots||[]).forEach((slot,index)=>{if(slot.stateMode==='effect'&&slot.kind!=='expression')for(const target of effectTargets(song,current,index))indicators.add(target.id);});
     insist(Object.keys(state.indicatorOverrides||{}).every(id=>indicators.has(id)),'la actualización elimina un efecto activo; se conserva la biblioteca anterior');
     for(const [songId,stateId] of Object.entries(state.rememberedStates||{})){
       if(!library.songs.some(s=>s.id===songId&&s.stateIds.includes(stateId)))delete state.rememberedStates[songId];
@@ -323,6 +324,10 @@ export function createEngine(source, {midiChannel=1,repertoireId=null,songId=nul
   }
   function getState() {return duplicate(session);}
   function getLibrary() {return duplicate(db);}
+  function effectTargets(song,st,index){
+    const slot=song.displaySlots[index],existing=(st.indicators||[]).filter(i=>i.displayIndex===index||slot.indicatorId&&i.id===slot.indicatorId);
+    return existing.length?existing:[{id:slot.indicatorId||'@effect:'+index,label:slot.name,displayIndex:index,active:false}];
+  }
   function getViewModel() {
     const songId=session.previewSongId||session.activeSongId;
     const song=songs.get(songId);
@@ -336,11 +341,20 @@ export function createEngine(source, {midiChannel=1,repertoireId=null,songId=nul
       ? session.rememberedStates[songId] || song.initialStateId
       : session.activeStateId);
     const st=states.get(stateId);
-    const indicators=(st.indicators||[]).map(x=>({
-      ...x,
-      active: session.previewSongId ? !!x.active
-        : (session.indicatorOverrides[x.id] ?? !!x.active)
-    }));
+    const operationalView=songId===session.activeSongId&&stateId===session.activeStateId;
+    const overrides=operationalView?session.indicatorOverrides:{};
+    const indicators=(st.indicators||[]).map(x=>({...x,active:overrides[x.id]??!!x.active}));
+    (song.displaySlots||[]).forEach((slot,index)=>{
+      if(isActionModule(slot)||slot.kind!=='expression'&&slot.stateMode!=='effect')return;
+      // Keep the legacy position-based display if no activation indicator exists.
+      if(slot.kind==='expression'&&!slot.indicatorId&&!(st.indicators||[]).some(i=>i.displayIndex===index)&&!Object.hasOwn(session.previewEffects||{},index))return;
+      for(const target of effectTargets(song,st,index)){
+        const existing=indicators.find(i=>i.id===target.id);
+        if(existing)existing.displayIndex=index;
+        else indicators.push({...target,active:overrides[target.id]??!!target.active});
+      }
+    });
+    for(const ind of indicators)if(session.previewEffects&&Object.hasOwn(session.previewEffects,ind.displayIndex))ind.active=session.previewEffects[ind.displayIndex];
     const rep=repertoireFor(songId);
     const sheet=resolveLeadSheet(song,rep);
     return duplicate({
@@ -366,7 +380,7 @@ export function createEngine(source, {midiChannel=1,repertoireId=null,songId=nul
         next.activeRepertoireId=rep.id;
         if(rep.songIds.length){if(next.activeSongId!==rep.songIds[0])enterSong(next,rep.songIds[0]);}
         else {next.activeSongId=null;next.activeStateId=null;next.indicatorOverrides={};}
-        next.previewSongId=null;next.previewStateId=null;next.previewModuleIndex=null;
+        next.previewSongId=null;next.previewStateId=null;next.previewModuleIndex=null;delete next.previewEffects;
         changed=JSON.stringify(next)!==JSON.stringify(session);break;
       }
       case "SET_CHANNEL":
@@ -377,7 +391,7 @@ export function createEngine(source, {midiChannel=1,repertoireId=null,songId=nul
       case "PREVIEW_SONG":
         insist(songs.has(event.songId), "cancion de consulta desconocida");
         next.previewSongId=event.songId;
-        next.previewStateId=null;next.previewModuleIndex=null;
+        next.previewStateId=null;next.previewModuleIndex=null;delete next.previewEffects;
         changed=JSON.stringify(next)!==JSON.stringify(session);
         break;
       case "PREVIEW_STATE": {
@@ -385,19 +399,29 @@ export function createEngine(source, {midiChannel=1,repertoireId=null,songId=nul
         insist(st,"estado de consulta desconocido");
         next.previewSongId=st.songId;
         next.previewStateId=st.id;
-        next.previewModuleIndex=st.displayIndex??null;
+        next.previewModuleIndex=st.displayIndex??null;delete next.previewEffects;
         changed=JSON.stringify(next)!==JSON.stringify(session);
         break;
       }
       case "PREVIEW_MODULE":
         insist(integer(event.index,0,255) && event.index < (songs.get(session.previewSongId||session.activeSongId)?.displaySlots||[]).length,"módulo de consulta invalido");
         next.previewSongId=session.previewSongId||session.activeSongId;
-        next.previewStateId=null;
         next.previewModuleIndex=event.index;
         changed=JSON.stringify(next)!==JSON.stringify(session);
         break;
+      case "PREVIEW_EFFECT": {
+        const view=getViewModel(),song=songs.get(view.song.id),slot=song?.displaySlots?.[event.index];
+        if(!slot||slot.kind!=='expression'&&slot.stateMode!=='effect'||isActionModule(slot)||view.song.id!==session.activeSongId)break;
+        const indicators=view.state.indicators.filter(ind=>ind.displayIndex===event.index);
+        const value=view.expressions?.[slot.expressionCC];
+        const active=indicators.length?indicators.some(ind=>ind.active):slot.kind==='expression'&&Number.isInteger(value)&&(slot.expressionCC===7||value>0);
+        next.previewSongId=view.song.id;
+        next.previewEffects={...next.previewEffects,[event.index]:!active};
+        next.previewModuleIndex=null;
+        changed=JSON.stringify(next)!==JSON.stringify(session);break;
+      }
       case "RETURN_TO_ACTIVE":
-        next.previewSongId=null;next.previewStateId=null;next.previewModuleIndex=null;
+        next.previewSongId=null;next.previewStateId=null;next.previewModuleIndex=null;delete next.previewEffects;
         changed=session.previewSongId!==null;
         break;
       case "MIDI_CLOCK":
@@ -412,7 +436,7 @@ export function createEngine(source, {midiChannel=1,repertoireId=null,songId=nul
         if(!target)break;
         matched=true;
         if(target.id!==next.activeSongId){enterSong(next,target.id);activateState(next,target.initialStateId);}
-        next.previewSongId=null;next.previewStateId=null;next.previewModuleIndex=null;
+        next.previewSongId=null;next.previewStateId=null;next.previewModuleIndex=null;delete next.previewEffects;
         changed=JSON.stringify(next)!==JSON.stringify(session);break;
       }
       case "MIDI_CC": {
@@ -429,15 +453,21 @@ export function createEngine(source, {midiChannel=1,repertoireId=null,songId=nul
         }else{
           const index=slots.findIndex(slot=>slot.kind!=="expression"&&midiCCFor(slot)===event.cc&&slot.midiValue!=null&&(slot.midiValue===event.value||slot.stateMode==="effect"&&slot.midiMode==="onoff"&&slot.midiOffValue===event.value));
           const slot=slots[index];
-          if(slot?.stateMode==="effect"&&slot.indicatorId){
-            const current=states.get(next.activeStateId)?.indicators?.find(i=>i.id===slot.indicatorId)?.active||false;
-            next.indicatorOverrides[slot.indicatorId]=slot.midiMode==="onoff"?event.value===slot.midiValue:!(next.indicatorOverrides[slot.indicatorId]??current);matched=true;
-          }else if(slot){
+          if(isActionModule(slot)){
+            // Recognize the external action, without simulating it or latching a musical state.
+            matched=true;
+          }else if(slot?.stateMode==="effect"){
+            const targets=effectTargets(song,states.get(next.activeStateId),index);
+            const current=targets.some(ind=>next.indicatorOverrides[ind.id]??!!ind.active);
+            const active=slot.midiMode==="onoff"?event.value===slot.midiValue:!current;
+            for(const ind of targets)next.indicatorOverrides[ind.id]=active;
+            matched=true;
+          }else if(slot&&slot.kind!=="expression"){
             const target=db.states.find(st=>st.songId===song.id&&st.displayIndex===index);
             if(target){activateState(next,target.id);matched=true;}
           }
         }
-        if(matched){next.previewSongId=null;next.previewStateId=null;next.previewModuleIndex=null;changed=JSON.stringify(next)!==JSON.stringify(session);break;}
+        if(matched){next.previewSongId=null;next.previewStateId=null;next.previewModuleIndex=null;delete next.previewEffects;changed=JSON.stringify(next)!==JSON.stringify(session);break;}
         const key=event.cc+":"+event.value,scoped=versionBindings.get(session.activeSongId);
         const instructions=scoped?.has(key)?scoped.get(key):bindings.get(key);
         if(!instructions?.length) break;
@@ -448,7 +478,7 @@ export function createEngine(source, {midiChannel=1,repertoireId=null,songId=nul
           else if(a.type==="SELECT_SONG") enterSong(next,a.songId);
           else if(a.type==="SET_INDICATOR") next.indicatorOverrides[a.indicatorId]=a.active;
         }
-        next.previewSongId=null;next.previewStateId=null;next.previewModuleIndex=null;
+        next.previewSongId=null;next.previewStateId=null;next.previewModuleIndex=null;delete next.previewEffects;
         changed=JSON.stringify(next)!==JSON.stringify(session);
         break;
       }
