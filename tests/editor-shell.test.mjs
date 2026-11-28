@@ -9,7 +9,7 @@ test('approved Editor shell, exact E3, retained automatic sync and direct settin
  assert.match(h,/M34 9H24L7 56H55L41 22" stroke-width="6"/);
  assert.match(h,/M29 45L48 9" stroke-width="5"/);
  assert.ok(h.includes('id="settingsLink" href="../v03.html?settings=1'));
- assert.ok(read('v03.html').includes("get('settings')==='1')popup(true)"));
+ assert.ok(read('v03.html').includes("get('settings')==='1')popup(true,oauthSettingsReturn?'account':'menu')"));
  assert.match(h,/id="editorHistory"/);assert.match(h,/id="songSummary" class="song-metadata"/);
  assert.match(h,/<dialog id="sharedControls"/);assert.ok(s.includes('["Historial",()=>{openMasterSong'));assert.ok(s.includes('["Notas",()=>{useSong'));
 });

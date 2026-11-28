@@ -24,6 +24,8 @@ function fitModule(tile){
  tile.style.setProperty('--fit-scale',String(lo));
 }
 function observeModules(grid){
+ // Geometry is browser-only; preserve rendering in isolated unit tests.
+ if(typeof requestAnimationFrame!=="function")return;
  fitters.get(grid)?.disconnect();
  let queued=false;
  const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;for(const tile of grid.querySelectorAll('[data-hud-index]'))fitModule(tile);});};

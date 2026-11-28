@@ -39,8 +39,8 @@ test('Morph sin telemetría no muestra guion ni barra vacía; conserva dos filas
  assert.deepEqual(grid.children.map(row=>row.children.length),[3,2]);
  assert.ok(grid.children.every(row=>row.style.flex==='1 1 0'&&row.style.minHeight==='0'));
  const morph=grid.querySelectorAll().find(tile=>tile.dataset.hudIndex==='4');
- const head=morph.children[0],label=head.children[0],value=head.children[1],meter=morph.children.at(-1);
- assert.equal(label.children.length,1);assert.equal(label.children[0].textContent,'Morph');
+ const details=morph.querySelector('.details'),value=morph.querySelector('.value'),meter=morph.querySelector('.exmeter');
+ assert.equal(details.children[0].textContent,'Morph');
  assert.equal(value.hidden,true);assert.equal(value.textContent,'');assert.equal(meter.hidden,true);
  assert.equal(morph.style['--module-width-ratio'],String(2/3));
 });
@@ -53,7 +53,7 @@ test('Intro y tres expresiones pueden iluminarse juntas conservando las filas y 
  assert.deepEqual(grid.children,rows);assert.deepEqual(grid.children.map(row=>row.children.length),[3,2]);
  assert.deepEqual(tiles.map(tile=>tile.attributes['aria-pressed']),['true','false','true','true','true']);
  for(const tile of tiles.slice(2)){
-  assert.equal(tile.children[0].children[1].hidden,true);assert.equal(tile.children.at(-1).hidden,true);
+  assert.equal(tile.querySelector('.value').hidden,true);assert.equal(tile.querySelector('.exmeter').hidden,true);
  }
  vm.state.indicators[1].active=false;renderLiveModules(grid,vm);
  assert.deepEqual(tiles.map(tile=>tile.attributes['aria-pressed']),['true','false','true','false','true']);
@@ -87,4 +87,16 @@ test('capa activa y estado exclusivo mantienen el color; Tap es neutral y el con
  assert.equal(effect.style['--module-muted-fg'],'#fff');
  assert.equal(expression.dataset.activity,'inactive');
  assert.equal(expression.querySelector('.value').textContent,'0%');
+});
+
+test('LIVE centers device badges and preserves complete GT control glyph',()=>{
+ const grid=new Element(document),vm=view();
+ vm.song.displaySlots=[{name:'Tremolo',deviceTag:'GT',icon:'ctl1',sub:'GT'},{name:'Clean',deviceTag:'Chocolate Plus',icon:'sparkle',sub:'Twin Clean'}];
+ renderLiveModules(grid,vm);
+ const [gt,cp]=grid.querySelectorAll();
+ assert.equal(gt.querySelector('.module-device').textContent,'GT');
+ assert.equal(gt.querySelector('.module-secondary').children[0].textContent,'CTL1');
+ assert.equal(cp.querySelector('.module-device').textContent,'CP');
+ assert.equal(cp.querySelector('.sub').textContent,'Twin Clean');
+ assert.equal(vm.song.displaySlots[1].deviceTag,'Chocolate Plus');
 });

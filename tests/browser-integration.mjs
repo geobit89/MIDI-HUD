@@ -185,7 +185,13 @@ try{
  assert.equal(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),true);
  await page.screenshot({path:'build/browser/states-editor-portrait.png',fullPage:true});
  await page.setViewportSize({width:844,height:390});
- await page.waitForFunction(()=>document.documentElement.scrollHeight<=innerHeight+1);
+ // Validate actual panel and controls, not merely an overflow:hidden document.
+ const geometry=await page.evaluate(()=>{
+  const box=s=>{const el=document.querySelector(s),r=el.getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:r.height,scrollHeight:el.scrollHeight,clientHeight:el.clientHeight};};
+  return {viewport:innerHeight,root:document.documentElement.scrollHeight,body:box('body'),container:box('.container'),main:box('.main'),panel:box('[data-panel="states"]'),grid:box('#moduleGrid'),toolbar:box('[data-panel="states"] .module-toolbar')};
+ });
+ console.log('Landscape geometry:',JSON.stringify(geometry));
+ assert.ok(geometry.root<=geometry.viewport+1&&geometry.main.bottom<=geometry.viewport+1&&geometry.panel.bottom<=geometry.main.bottom+1&&geometry.grid.height>0&&geometry.grid.bottom<=geometry.panel.bottom+1,JSON.stringify(geometry));
  await assertStatesWidth();
  await page.screenshot({path:'build/browser/states-editor-landscape.png',fullPage:true});
  assert.deepEqual(errors,[]);

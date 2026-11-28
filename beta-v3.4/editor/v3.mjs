@@ -611,12 +611,18 @@ function layoutModuleGrid(reveal=false){
  if(modulePageSong!==song.id){modulePage=0;modulePageSong=song.id;}
  const width=area.clientWidth||0,height=area.clientHeight||0;
  if(!width||!height){paging("modulePaging").hidden=true;paging("modulePageBar").hidden=true;return;}
- const cols=Math.max(1,Math.min(6,Math.floor(width/132))),rowCapacity=Math.max(1,Math.floor((height+7)/91));
+ const cols=Math.max(1,Math.min(6,Math.floor(width/132)));
  const pages=[],rows=[];
  for(const logical of moduleRows(slots.map(slot=>({...slot,hidden:false})),{manual:song.moduleLayout==="manual"})){
   const indices=logical.map(x=>x.index);
   for(let offset=0;offset<indices.length;offset+=cols)rows.push(indices.slice(offset,offset+cols));
  }
+ const footer=paging("modulePageBar");
+ const visibleFooter=footer.hidden?0:(footer.offsetHeight||34)+7;
+ const available=height+visibleFooter;
+ const unpaged=Math.max(1,Math.floor((available+7)/91));
+ const reserve=rows.length>unpaged?41:0;
+ const rowCapacity=Math.max(1,Math.floor((available-reserve+7)/91));
  for(let i=0;i<rows.length;i+=rowCapacity)pages.push(rows.slice(i,i+rowCapacity));
 
  if(reveal&&Number.isInteger(activeModule)){const n=pages.findIndex(rows=>rows.some(row=>row.includes(activeModule)));if(n>=0)modulePage=n;}
