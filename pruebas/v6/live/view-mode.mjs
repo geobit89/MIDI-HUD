@@ -1,40 +1,23 @@
-const modes = [
-  ['full', 'Completo'],
-  ['states', 'Estados'],
-  ['sheet', 'Lead sheet']
-];
+const modes = ['sheet','full','states'];
 const preference = 'hudLiveViewMode';
 
 export function installLiveViewMode(screen, storage, refitSheet) {
-  const button = screen.querySelector('#hud-view-mode');
-  const sheet = screen.querySelector('.lead-sheet');
-  const modules = screen.querySelector('.switch-grid');
-  let index = 0;
-  try {
-    index = Math.max(0, modes.findIndex(([mode]) => mode === storage.getItem(preference)));
-  } catch {
-    // LIVE also works when browser storage is unavailable.
+  const sheet=screen.querySelector('.lead-sheet'),modules=screen.querySelector('.switch-grid');
+  let index=1;
+  try { const saved=modes.indexOf(storage.getItem(preference));if(saved>=0)index=saved; } catch {}
+  function render(){
+    const mode=modes[index];
+    screen.dataset.viewMode=mode;
+    sheet.hidden=mode==='states';modules.hidden=mode==='sheet';
+    if(!sheet.hidden)refitSheet();
   }
-
-  function render() {
-    const [mode, label] = modes[index];
-    const next = modes[(index + 1) % modes.length][1];
-    screen.dataset.viewMode = mode;
-    sheet.hidden = mode === 'states';
-    modules.hidden = mode === 'sheet';
-    button.title = 'Cambiar a ' + next;
-    button.setAttribute('aria-label', 'Vista: ' + label + '. Cambiar a ' + next);
-    if (!sheet.hidden) refitSheet();
+  function move(delta){
+    const next=Math.max(0,Math.min(modes.length-1,index+delta));
+    if(next===index)return;
+    index=next;render();
+    try{storage.setItem(preference,modes[index]);}catch{}
   }
-
-  button.addEventListener('click', () => {
-    index = (index + 1) % modes.length;
-    render();
-    try {
-      storage.setItem(preference, modes[index][0]);
-    } catch {
-      // Retain this session's selection.
-    }
-  });
+  // One preference for all songs. No engine action changes the view mode.
+  screen.addEventListener('hud-live-view-step',event=>move(event.detail));
   render();
 }

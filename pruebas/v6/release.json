@@ -8,7 +8,7 @@
   "storage_prefix": "midiHudTest:",
   "drive_history_kind": "midi-hud-test-sync-20261127-v1",
   "production_unchanged": true,
-  "previous_web_commit": "4707aa09213fa486860f8ad36b41a58e963804b2",
+  "previous_web_commit": "3cfcd9312427178d244168b9b28a7ae94ddc6fc8",
   "windows_entry": "v03.html",
   "android_entry": "v03-ble-test.html",
   "home_entry": "index.html",
@@ -27,5 +27,11 @@
   "midi_transport_source_commit": "0d7c7cb704f4c96bab3f46837666955117de1a6d",
   "midi_transport_validation_run": 46146440335,
   "midi_transport_release_date": "2026-11-28",
-  "midi_transport_physical_acceptance": "pending"
+  "midi_transport_physical_acceptance": "pending",
+  "live_revision": "12a",
+  "live_source_branch": "feature/editor-optimization-20261128",
+  "live_source_commit": "d9fd7b1ea15806a5837ca67b6dcdb2a028e4e7e0",
+  "live_validation_run": 46149129497,
+  "live_release_date": "2026-11-28",
+  "live_physical_acceptance": "pending"
 }
