@@ -96,3 +96,6 @@ Prueba física usuario: Chocolate Plus descubierto y MIDI recibido en Windows na
 
 ## Revisión 11 — adaptación Lead Sheet en escritorio
 Evidencia física Windows navegador: editor de texto y vista previa desbordan la altura útil y requieren desplazamiento de toda la página. Se elimina la altura fija en vista ancha, se adapta la carcasa al viewport, se aprovecha el ancho disponible y se mantienen paneles iguales con desplazamiento interno independiente; cabecera compacta en horizontal de baja altura. En móvil estrecho se conserva el selector Texto/Vista previa. No se altera notación, contenido, sincronización ni MIDI. Pruebas geométricas de navegador a 1600×900, 1366×768, 1024×600, 844×390 y selector móvil 390×844. Pendiente CI y aceptación física; sin publicar.
+
+### Revisión 11a — corrección de la prueba 1024×600
+CI 46146894295 detectó que el área de texto quedaba bajo el límite de su tarjeta (top 606, bottom 686, tarjeta bottom 569), aun con documento limitado a 600 px. Se extiende la cabecera compacta a las alturas de escritorio habituales (hasta 900 px), se reducen márgenes y alturas de controles auxiliares de Lead Sheet, preservando acceso y tipografía del texto. No se relajan las pruebas geométricas originales. Pendiente nueva CI.
