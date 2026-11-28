@@ -77,3 +77,13 @@
 #hud-settings-overlay [hidden]{display:none!important}
 body:has(#hud-settings-overlay[open]) .hud-sync-dialog :is([data-connect],[data-sync]){background:#B56829;border-color:#B56829}
 body:has(#hud-settings-overlay[open]) .hud-sync-dialog :focus-visible{outline:2px solid #E79A51;outline-offset:2px}
+
+/* Two-position transport selector; navigation alone never changes the active connection. */
+#hud-settings-overlay .hud-midi-transport{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;padding:3px;gap:0;background:#17293a;border:1px solid #31485e;border-radius:10px}
+#hud-settings-overlay .hud-midi-transport::before{content:"";position:absolute;z-index:-1;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:7px;background:var(--settings-accent);transition:transform .18s ease}
+#hud-settings-overlay .hud-midi-transport[data-mode="usb"]::before{transform:translateX(100%)}
+#hud-settings-overlay .hud-midi-transport button{display:flex;align-items:center;justify-content:center;gap:7px;background:transparent;border:0;font-weight:650;padding:7px 5px;min-height:44px;min-width:0;color:#b4c6d7}
+#hud-settings-overlay .hud-midi-transport button[aria-pressed="true"]{color:#fff}
+#hud-settings-overlay .hud-midi-transport button:disabled{opacity:.45}
+#hud-settings-overlay .hud-midi-transport svg{width:21px;height:21px;flex:none}
+@media(prefers-reduced-motion:reduce){#hud-settings-overlay .hud-midi-transport::before{transition:none}}

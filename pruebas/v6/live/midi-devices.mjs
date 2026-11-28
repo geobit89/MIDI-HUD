@@ -8,16 +8,33 @@ export function installMidiDevices({root,storage,onMessage,native=globalThis.Mid
  const webBle=!native&&typeof navigator.bluetooth?.requestDevice==='function';
  const preferBle=webBle&&(!/Windows|Macintosh|Linux x86/i.test(navigator.userAgent)||/Android/i.test(navigator.userAgent));
  const webMidi=!native&&typeof navigator.requestMIDIAccess==='function';
+ const transport=find('transport'),bluetooth=find('bluetooth'),usb=find('usb');
+ let mode=webBle&&(!webMidi||preferBle)?'bluetooth':'usb';
+ const supports=next=>next==='bluetooth'?webBle:webMidi;
+ function selectTransport(next){
+  if(native||busy||!supports(next))return;
+  mode=next;showing=false;render();
+ }
+ if(transport&&!native){
+  transport.hidden=false;
+  bluetooth.onclick=()=>selectTransport('bluetooth');usb.onclick=()=>selectTransport('usb');
+ }
  let devices=[], showing=false, busy=false, ble=null, reconnectTimer, generation=0;
  const signal=state=>window.dispatchEvent(new CustomEvent('hud-web-bluetooth',{detail:state}));
  function render(){
-  const ports=devices.filter(port=>!native||port.transport!=='usb');
+  const ports=devices.filter(port=>native?port.transport!=='usb':mode==='usb'&&port.transport!=='bluetooth');
+  if(transport&&!native){
+   transport.dataset.mode=mode;
+   bluetooth.setAttribute('aria-pressed',String(mode==='bluetooth'));
+   usb.setAttribute('aria-pressed',String(mode==='usb'));
+   bluetooth.disabled=busy||!webBle;usb.disabled=busy||!webMidi;
+  }
   const previous=input.value;
   input.replaceChildren(new Option('Selecciona un dispositivo',''),...ports.map(port=>new Option(port.name,port.id)));
   input.value=ports.some(port=>port.id===previous)?previous:'';
   choice.hidden=connect.hidden=!showing||!ports.length;
   connect.disabled=busy||!input.value;
-  search.disabled=busy;
+  search.disabled=busy||(!native&&!supports(mode));
   disconnect.hidden=!ble&&session.status==='disconnected'&&!reconnectTimer;
  }
  const session=createBrowserMidiSession({storage,onMessage,
@@ -88,13 +105,13 @@ export function installMidiDevices({root,storage,onMessage,native=globalThis.Mid
    showing=true;await session.discover();
    return;
   }
-  if(webBle&&(!webMidi||preferBle)){
-   stopBle();await openBle();
+  if(mode==='bluetooth'&&webBle){
+   showing=false;stopBle();await openBle();
    if(webMidi)await session.disconnect({manual:false});
    status.textContent='Conectado · '+ble.name;
    return;
   }
-  if(webMidi){
+  if(mode==='usb'&&webMidi){
    showing=true;
    if(!(await session.discover()).length)status.textContent='No hay dispositivos MIDI disponibles.';
   }
@@ -105,8 +122,9 @@ export function installMidiDevices({root,storage,onMessage,native=globalThis.Mid
  }));
  if(native?.platform==='windows')window.addEventListener('hud-foreground',()=>{void session.discover().catch(()=>{});});
  search.hidden=!native&&!webBle&&!webMidi;
- return {async start(){
-  if(webBle&&navigator.bluetooth.getDevices&&preferredBle()){retryBle();render();return;}
+ render();
+ return {selectTransport,async start(){
+  if(webBle&&navigator.bluetooth.getDevices&&preferredBle()){mode='bluetooth';retryBle();render();return;}
   if(!native&&!webMidi){status.textContent='Este navegador no ofrece una conexión MIDI compatible.';return;}
   try{if(!await session.start())status.textContent='Sin conexión MIDI';}
   catch{status.textContent='No se pudo abrir MIDI. Revisa los permisos del navegador o la conexión.';}

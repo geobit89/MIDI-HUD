@@ -317,7 +317,7 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:no
 <link rel="stylesheet" href="./live/sheet-adaptive-v1.css?v=20261128-editor8f">
 <link rel="stylesheet" href="./live/modules-adaptive-v3.4.css?v=20261128-live8h">
 <link rel="stylesheet" href="./live/home-qa.css">
-<link rel="stylesheet" href="./live/settings-qa.css?v=20261128-settings8g">
+<link rel="stylesheet" href="./live/settings-qa.css?v=20261128-transport9a">
 </head>
 <body>
   <div id="hud-startup" role="status" aria-live="polite"><p id="hud-startup-message"></p></div>
@@ -441,12 +441,12 @@ import {installCloudSync} from "./core/sync-ui.mjs?v=20261127-return8";
 import {readOAuthSettingsReturn} from "./core/persistent-drive-auth.mjs?v=20261127-return8";
 import {renderLiveModules} from "./live/modules-v34.mjs?v=20261128-live8h";
 import {readLibrarySource} from "./core/library-storage.mjs?v=20261127-drive7";
-import {installHome} from "./live/home-qa.mjs?v=20261128-settings8g";
+import {installHome} from "./live/home-qa.mjs?v=20261128-transport9a";
 import {readSettings,saveSettings} from "./core/settings-v1.mjs";
-import {installMidiDevices} from "./live/midi-devices.mjs";
+import {installMidiDevices} from "./live/midi-devices.mjs?v=20261128-transport9a";
 import {chooseSheetColumns,sheetRowCounts,occupiedBeatSpans,installAdaptiveLeadSheet} from "./live/sheet-fit-v1.mjs?v=20261128-editor8f";
 import {installLiveViewMode} from "./live/view-mode.mjs";
-import {createSettings,installChannelPicker} from "./live/settings-qa.mjs?v=20261128-settings8g";
+import {createSettings,installChannelPicker} from "./live/settings-qa.mjs?v=20261128-transport9a";
 const SETTINGS=readSettings(localStorage);
 const $=s=>document.querySelector(s);
 let engine,library,midiPort,libraryPicker,initialSelection,usingSavedLibrary=false;
@@ -479,8 +479,9 @@ function refreshLocal(){
 }
 function showHome(){openHome();refreshLocal();void cloud?.synchronize();}
 const openHome=installHome({
- settings:(section='menu')=>{
+ settings:(section='menu',transport)=>{
   returnToHome=true;popup(true,section);
+  if(transport)midiPort?.selectTransport?.(transport);
   const raw=readLibrarySource(localStorage);
   if(raw&&raw!==loadedRaw)refreshLocal();
   void cloud?.synchronize();
