@@ -99,8 +99,13 @@ try{
   await zeroPage.locator('#appConfirmContinue').click();
   await listConfirmation.waitFor({state:'hidden'});
   assert.equal(await zeroPage.locator('#startAddSongs').isDisabled(),true);
-  await zeroPage.locator('#libraryClose').click();await zeroPage.locator('#saveAll').click();
-  await zeroPage.waitForFunction(()=>!MIDIHUD_EDITOR.hasDraft());
+  await zeroPage.locator('#libraryClose').click();
+  // Creating and deleting the same list restores the committed library.
+  assert.equal(await zeroPage.locator('#saveAll').isDisabled(),true);
+  assert.equal(await zeroPage.evaluate(()=>MIDIHUD_EDITOR.hasDraft()),false);
+  await zeroPage.reload();await zeroPage.waitForFunction(()=>!!window.MIDIHUD_EDITOR);
+  assert.equal(await zeroPage.locator('#saveAll').isDisabled(),true);
+  assert.equal(await zeroPage.evaluate(()=>MIDIHUD_EDITOR.hasDraft()),false);
   assert.deepEqual(await zeroPage.evaluate(()=>MIDIHUD_EDITOR.getLibrary().repertoires),[]);
   assert.deepEqual(await zeroPage.evaluate(()=>MIDIHUD_EDITOR.getLibrary().songs.map(s=>s.id)),zero.songs.map(s=>s.id));
   assert.deepEqual(zeroErrors,[]);
