@@ -834,6 +834,10 @@ function renderModuleActivation(){
  if(!config)return;
  const index=activeModule;
  for(const row of config.rows){
+  const state=working.states.find(st=>st.id===row.stateId);
+  const linked=state?.displayIndex;
+  // Hide legacy momentary actions from the visual state-entry matrix without deleting their data.
+  if((Number.isInteger(linked)&&modulePurpose(working,activeSong,linked)==="action")||/^tap[\s_-]+tempo$/i.test(row.name.trim()))continue;
   const label=make('label',undefined,'field activation-row');
   const select=make('select');
   entries(select,[[false,'Apagado'],[true,'Encendido']],row.active);
@@ -1371,6 +1375,7 @@ function register(){
  $("meterOpen").onclick=openMeter;$("meterApply").onclick=applyMeter;$("meterX").onclick=$("meterCancel").onclick=()=>$("meterDialog").close();
  for(const id of ["meterNumerator","meterDenominator"])$(id).onchange=()=>{const n=Number($("meterNumerator").value),d=Number($("meterDenominator").value);if(Number.isInteger(n)&&n>0&&n<=32)$("meterGroups").value=meterGroups(n,d).join("+");};
  directNumber("presetBankDisplay","songCC0",commitPreset);directNumber("presetPCDisplay","songPC",commitPreset);
+ $("presetEdit").onclick=()=>{const target=$("songCC0").value!==""&&$("songPC").value===""?"presetPCDisplay":"presetBankDisplay";$(target).click();};
  for(const [display,input] of [["midiCCDisplay","midiDraftCC"],["midiValueDisplay","midiDraftValue"],["midiOffDisplay","midiDraftOff"],["midiMinDisplay","midiDraftMin"],["midiMaxDisplay","midiDraftMax"]]){
   directNumber(display,input,commitMidiModule);
   const edit=$(display).onclick;$(display).onclick=()=>{stopMidiLearn();$("midiDialogError").hidden=true;edit();};

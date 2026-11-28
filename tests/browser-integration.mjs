@@ -176,11 +176,16 @@ try{
   await page.setViewportSize({width,height});
   await page.waitForFunction(()=>{const d=document.querySelector('#moduleSettingsDialog'),r=d.getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&d.scrollWidth<=d.clientWidth+1;});
   assert.equal(await page.locator('#moduleActivation').isVisible(),true);
+  const frame=await page.locator('#moduleSettingsDialog').evaluate(d=>{const r=d.getBoundingClientRect(),head=d.querySelector('.dialog-heading').getBoundingClientRect(),body=d.querySelector('#moduleSettingsBody'),foot=d.querySelector('.dialog-actions').getBoundingClientRect(),b=body.getBoundingClientRect();return {outer:r.bottom<=innerHeight+1&&r.top>=0,head:head.top>=r.top&&head.bottom<=b.top+1,foot:foot.bottom<=r.bottom+1&&foot.top>=b.bottom-1,scroll:getComputedStyle(body).overflowY,outerScroll:d.scrollHeight<=d.clientHeight+1};});
+  assert.ok(frame.outer&&frame.head&&frame.foot&&frame.outerScroll&&frame.scroll==='auto',JSON.stringify(frame));
   assert.equal(await page.locator('#moduleIconField').isVisible(),true);
   assert.deepEqual(await page.locator('#moduleIconGrid button').evaluateAll(buttons=>buttons.map(b=>b.dataset.icon)),['blank','ctl1','down','up','volume','eq']);
  }
  await page.locator('#kindExpression').click();
  assert.equal(await page.locator('#moduleIconGrid').isVisible(),true);
+ await page.locator('#moduleSettingsBody').evaluate(b=>{b.scrollTop=b.scrollHeight;});
+ assert.ok(await page.locator('#moduleSettingsClose').evaluate(b=>{const r=b.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1;}));
+ await page.locator('#moduleSettingsBody').evaluate(b=>{b.scrollTop=0;});
  assert.equal(await page.locator('#moduleIconGrid [data-icon="blank"]').getAttribute('aria-pressed'),'true');
  await page.locator('#moduleIconGrid [data-icon="up"]').click();assert.equal(await page.locator('#settingsGlyph').textContent(),'▲');
  await page.locator('#moduleIconGrid [data-icon="volume"]').click();assert.equal(await page.locator('#settingsGlyph svg').count(),1);
@@ -232,7 +237,20 @@ try{
  assert.equal(await page.locator('#leadText').isVisible(),false);
  await page.locator('#sheetTextTab').click();
  assert.equal(await page.locator('#leadText').isVisible(),true);
+ for(const [width,height] of [[390,844],[390,650],[320,568]]){
+  await page.setViewportSize({width,height});
+  const mobile=await page.evaluate(()=>{const root=document.documentElement,card=document.querySelector('#sheetWorkspace>.sheet-card'),text=document.querySelector('#leadText');return {root:root.scrollHeight,card:card.getBoundingClientRect().bottom,text:text.getBoundingClientRect().height};});
+  assert.ok(mobile.root<=height+1&&mobile.card<=height+1&&mobile.text>=80,JSON.stringify({width,height,mobile}));
+ }
+ await page.setViewportSize({width:390,height:650});
+ await page.locator('[data-tab="states"]').click();
+ const stateCount=await page.locator('#moduleGrid .module-select-tile:visible').count();
  await page.locator('[data-tab="midi"]').click();
+ const preset=await page.locator('.preset-card').evaluate(p=>{const r=p.getBoundingClientRect(),label=p.querySelector('strong').getBoundingClientRect(),v=p.querySelector('.preset-values').getBoundingClientRect();return {height:r.height,inline:Math.abs(label.top+label.height/2-v.top-v.height/2)<3,overflow:p.scrollWidth>p.clientWidth+1};});
+ assert.ok(preset.height<=44&&preset.inline&&!preset.overflow,JSON.stringify(preset));
+ const midiCount=await page.locator('#midiModuleSelection .module-select-tile:visible').count();
+ assert.ok(midiCount>=Math.min(2,stateCount),JSON.stringify({stateCount,midiCount}));
+ await page.setViewportSize({width:390,height:844});
  await page.locator('#midiModuleSelection .module-select-tile:visible').first().click();
  await page.locator('#midiModuleEdit').click();
  for(const [width,height] of [[1366,768],[390,844],[320,568],[844,390],[390,320]]){
