@@ -269,7 +269,7 @@ function persistLibrary(next,message){
   throw Error("La biblioteca confirmada cambió en otra sesión. Conserva el borrador y revisa los cambios antes de reemplazarla.");
  validateLibrary(next);
  let written=stripLegacyMidiBindings(migrateCatalog(next));
- recordCatalogChanges(committed,written);
+ recordCatalogChanges(stripLegacyMidiBindings(committed),written);
  written=stripLegacyMidiBindings(written);
  written.revision=(Number.isInteger(written.revision)?written.revision:0)+1;
  written.updatedAt=new Date().toISOString();

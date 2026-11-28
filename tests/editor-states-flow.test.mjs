@@ -337,15 +337,15 @@ test('importación, exportación y Deshacer conservan las bibliotecas completas 
  incoming.songs[0].title='Importada';incoming.songs[0].initialStateId='q-solo';incoming.states[3].gtPatch='P50-5';
  const file={size:1000,text:async()=>JSON.stringify(incoming)};
  await t.elements.get('importFile').onchange({target:{files:[file],value:'test.json'}});
- assert.deepEqual(t.snapshot().committed,incoming);assert.equal(t.snapshot().activeState,'q-solo');
+ assert.deepEqual(t.snapshot().committed,storageAPI.stripLegacyMidiBindings(incoming));assert.equal(t.snapshot().activeState,'q-solo');
  assert.deepEqual(JSON.parse(t.storage.getItem(storageAPI.BACKUP_KEY)),original);
  t.elements.get('exportBtn').onclick();
- assert.deepEqual(JSON.parse(await t.downloads[0].text()),incoming);
+ assert.deepEqual(JSON.parse(await t.downloads[0].text()),storageAPI.stripLegacyMidiBindings(incoming));
  t.elements.get('undo').onclick();
- assert.deepEqual(t.snapshot().committed,original);
- assert.deepEqual(JSON.parse(t.storage.getItem(storageAPI.LIBRARY_KEY)),original);
+ assert.deepEqual(t.snapshot().committed,storageAPI.stripLegacyMidiBindings(original));
+ assert.deepEqual(JSON.parse(t.storage.getItem(storageAPI.LIBRARY_KEY)),storageAPI.stripLegacyMidiBindings(original));
  t.elements.get('undo').onclick();
- assert.deepEqual(t.snapshot().committed,incoming);
+ assert.deepEqual(t.snapshot().committed,storageAPI.stripLegacyMidiBindings(incoming));
 });
 test('rechazar importar y cancelar exportación con borradores no escribe ni descarga',async()=>{
  const t=setup(),before=t.snapshot().committed;
@@ -427,7 +427,7 @@ test('añadir módulo, escribir un nombre y guardar crea el estado y su asociaci
  await t.elements.get('saveAll').onclick();
  const saved=JSON.parse(t.storage.getItem(storageAPI.LIBRARY_KEY)),state=saved.states.find(st=>st.id===id),song=saved.songs.find(s=>s.id===t.songId);
  assert.equal(state.name,'Coro');assert.equal(state.displayIndex,index);assert.equal(song.displaySlots[index].name,'Coro');
- assert.equal(song.stateIds.length,2);assert.deepEqual(saved.bindings,before.bindings);
+ assert.equal(song.stateIds.length,2);assert.deepEqual(saved.bindings,[]);
 });
 test('los cuatro módulos vacíos de una canción se nombran sin crear ni asociar estados a mano',async()=>{
  const t=setup({prepare(db,song,initial){initial.name='Estado inicial';song.displaySlots[0].name='—';}});
@@ -445,12 +445,13 @@ test('los cuatro módulos vacíos de una canción se nombran sin crear ni asocia
 });
 test('renombrar una sola vez conserva el ID y la asignación MIDI del estado',async()=>{
  let id;
- const t=setup({prepare(db,song,initial){id=initial.id;model.setBindingActions(db,100,127,[{type:'ACTIVATE_STATE',stateId:id}]);}});
- const bindings=t.snapshot().working.bindings;
+ const t=setup({prepare(db,song,initial){id=initial.id;song.displaySlots[0].midiCC=100;song.displaySlots[0].midiValue=127;model.setBindingActions(db,102,127,[{type:'ACTIVATE_STATE',stateId:id}]);}});
  t.elements.get('moduleName').value='Coro';t.elements.get('moduleName').oninput();
  await t.elements.get('saveAll').onclick();
  const saved=JSON.parse(t.storage.getItem(storageAPI.LIBRARY_KEY));
- assert.deepEqual(saved.bindings,bindings);assert.equal(t.snapshot().activeState,id);
+ assert.deepEqual(saved.bindings,[]);assert.equal(t.snapshot().activeState,id);
+ assert.equal(saved.songs.find(s=>s.id===t.songId).displaySlots[0].midiCC,100);
+ assert.equal(saved.songs.find(s=>s.id===t.songId).displaySlots[0].midiValue,127);
  const result=engine.createEngine(saved,{songId:t.songId,repertoireId:'worship'}).dispatch({type:'MIDI_CC',cc:100,value:127,channel:1});
  assert.equal(result.view.state.id,id);assert.equal(result.view.state.name,'Coro');
  assert.equal(result.view.song.displaySlots[result.view.state.displayIndex].name,'Coro');
@@ -464,7 +465,7 @@ test('añadir y nombrar Morph como expresión no crea un estado ni cambia el ini
  const saved=JSON.parse(t.storage.getItem(storageAPI.LIBRARY_KEY)),song=saved.songs.find(s=>s.id===t.songId);
  assert.equal(song.displaySlots[index].kind,'expression');assert.equal(song.displaySlots[index].name,'Morph');
  assert.deepEqual(song.stateIds,before.songs.find(s=>s.id===t.songId).stateIds);
- assert.equal(song.initialStateId,initial);assert.deepEqual(saved.bindings,before.bindings);
+ assert.equal(song.initialStateId,initial);assert.deepEqual(saved.bindings,[]);
  assert.equal(t.snapshot().activeState,null);
 });
 test('los controles auxiliares no crean estados y conservan ese comportamiento tras guardar y mover',async()=>{

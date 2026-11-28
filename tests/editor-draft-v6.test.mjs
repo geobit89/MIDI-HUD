@@ -1,3 +1,4 @@
+import {stripLegacyMidiBindings} from '../core/library-storage.mjs';
 import {beatCount,meterLabel} from "../core/meter.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,7 +29,7 @@ function session(storage,committedLibrary=fixture(),overrides={}){
   return elements.get(id);
  }};
  const window={dispatchEvent(){}};
- const sandbox={beatCount,meterLabel,
+ const sandbox={beatCount,meterLabel,stripLegacyMidiBindings,
   document,window,localStorage:storage,Event:class Event{constructor(type){this.type=type;}},
   LIBRARY_KEY:'hudLibraryV34',BACKUP_KEY:'hudLibraryV34Backup',
   readLibrarySource:()=>storage.getItem('hudLibraryV34'),

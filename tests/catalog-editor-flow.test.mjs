@@ -129,14 +129,14 @@ test('duplicar lista y guardar nota no cambia versiones musicales ni otras lista
  assert.deepEqual(t.snapshot().committed,before.committed);
  await t.elements.get('saveAll').onclick();
  const after=t.snapshot();assert.equal(after.committed.repertoires.length,before.committed.repertoires.length+1);
- assert.deepEqual(after.committed.songs,before.committed.songs);
+ assert.deepEqual(after.committed.songs,storageAPI.stripLegacyMidiBindings(before.committed).songs);
  t.elements.get('occasionNote').value='Intro corta';t.elements.get('occasionSave').onclick();
  assert.equal(t.snapshot().committed.repertoires.find(r=>r.name==='Copia').entryNotes,undefined);
  await t.elements.get('saveAll').onclick();
  const written=t.snapshot().committed;
  assert.equal(written.repertoires.find(r=>r.name==='Copia').entryNotes[after.activeSong],'Intro corta');
  assert.equal(written.repertoires.find(r=>r.id==='worship').entryNotes,undefined);
- assert.deepEqual(written.songs,before.committed.songs);
+ assert.deepEqual(written.songs,storageAPI.stripLegacyMidiBindings(before.committed).songs);
 });
 
 test('primer guardado conserva JSON original de migración y fallo de cuota no cambia biblioteca',()=>{
