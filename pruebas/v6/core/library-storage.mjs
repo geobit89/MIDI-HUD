@@ -39,3 +39,17 @@ export function saveLibrary(storage,next,previous){
  written.updatedAt=new Date().toISOString();
  return replaceLibrary(storage,written,previous);
 }
+
+/** Cutover to official module MIDI. A copy is returned; originals/backups remain untouched. */
+export function stripLegacyMidiBindings(library){
+ if(library==null)return library;
+ const next=JSON.parse(JSON.stringify(library));
+ if(Array.isArray(next.bindings))next.bindings=[];
+ const cleanSong=song=>{
+  if(!song)return;
+  if(Array.isArray(song.midiBindings))song.midiBindings=[];
+  for(const entry of song.catalog?.history||[])if(entry.snapshot?.song)cleanSong(entry.snapshot.song);
+ };
+ for(const song of next.songs||[])cleanSong(song);
+ return next;
+}
