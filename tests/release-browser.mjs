@@ -4,6 +4,7 @@ import {readFile,mkdir} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import {createRequire} from 'node:module';
 import {migrateCatalog} from '../core/catalog-v1.mjs';
+import {stripLegacyMidiBindings} from '../core/library-storage.mjs';
 import {QA_LIBRARY_KIND,QA_LIBRARY_ID,QA_LIBRARY_ROOT} from '../core/environment.mjs';
 const require=createRequire(import.meta.url),browsers=require(process.env.HUD_PLAYWRIGHT||'playwright');
 const browserName=process.env.HUD_BROWSER||'chromium';
@@ -225,7 +226,8 @@ try{
  const syncContext=await browser.newContext({viewport:{width:390,height:844}});
  try{
   const syncPage=await syncContext.newPage();
-  const central=JSON.parse(await readFile(new URL('../config/midi-hud-data-v2.json',import.meta.url),'utf8'));
+  // This is the read-only adoption scenario: the central library is already migrated.
+  const central=stripLegacyMidiBindings(JSON.parse(await readFile(new URL('../config/midi-hud-data-v2.json',import.meta.url),'utf8')));
   central.libraryId=QA_LIBRARY_ID;
   central.repertoires[0].name='Biblioteca central';
   central.repertoires=[central.repertoires[0]];

@@ -132,3 +132,6 @@ El usuario descarta expresamente las asignaciones del Rompecabezas y autoriza el
 
 ## Revisión 13h — corrección de CI
 CI 46156891774: ocho fallos unitarios. Se evita crear entradas de historial musical por la mera limpieza de bindings, comparando la versión previa también saneada. El harness de borrador usa la función real de migración; pruebas de importación/Deshacer y guardado comprueban que no reaparecen comandos antiguos. La prueba de renombrado comprueba preservación y ejecución del CC oficial y eliminación del binding anterior. Se actualizan las aserciones de recarga LIVE a la ruta saneada. Pendiente nueva CI, publicación y biblioteca real.
+
+## Revisión 13i — CI de sincronización
+CI 46157098668: unitarias, Worker, preparación iOS e integración navegador superadas. El escenario de adopción de solo lectura de release-browser utilizaba un fixture central aún con bindings antiguos y rechazaba la subida legítima de la migración. Se separan casos: adopción de biblioteca central ya saneada debe producir cero subidas (se mantiene la aserción); migración de biblioteca central antigua debe publicar exactamente una revisión saneada, nunca la caché local no autorizada, conservar módulos y preset y no repetir subidas. Se añade prueba del controlador real con historial en memoria. Pendiente nueva CI y publicación.

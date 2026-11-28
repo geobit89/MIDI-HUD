@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DriveHistory,createSyncController,SYNC_KEY,COMMIT_KIND,commitMetadata,validateCommit,commonAncestor} from '../core/drive-sync.mjs';
 import {mergeLibraries,clone,sameLibrary} from '../core/sync-merge.mjs';
-import {LIBRARY_KEY,BACKUP_KEY} from '../core/library-storage.mjs';
+import {LIBRARY_KEY,BACKUP_KEY,stripLegacyMidiBindings} from '../core/library-storage.mjs';
 import {GoogleDriveAuth,validateDriveRequest} from '../core/google-drive-auth.mjs';
 import {validateLibrary} from '../core/engine-v1.mjs';
 
@@ -274,4 +274,22 @@ test('native cache cannot seed a different Google account',async()=>{
  const controller=createSyncController({storage:a.store,history:empty,authoritative:true,confirmSeed:async()=>true,id});
  controller.setAccount({id:'another-account-0001',email:'other@example.test'});
  assert((await controller.synchronize({explicit:true})).deferred);assert.equal(empty.commits.size,0);
+});
+
+// An authorized cleanup of the central library is different from publishing local demo data.
+test('MIDI oficial limpia una biblioteca central sin publicar caché ajena y no repite subidas',async()=>{
+ const cloud=new MemoryHistory(),original=fixture();
+ original.songs[0].midiAddress={cc0:2,pc:3};
+ original.songs[0].displaySlots[0].midiCC=80;original.songs[0].displaySlots[0].midiValue=7;
+ const publisher=device(cloud,original);await publisher.sync();
+ assert.equal(cloud.commits.size,1);assert.ok(original.bindings.length>0);
+ const stale=clone(original);stale.repertoires[0].name='LOCAL NO AUTORIZADO';
+ const migrated=device(cloud,stale,{authoritative:true,prepareLibrary:stripLegacyMidiBindings});
+ const first=await migrated.sync();assert.equal(first.uploaded,true);assert.equal(cloud.commits.size,2);
+ assert.deepEqual(migrated.get(),stripLegacyMidiBindings(original));
+ const newest=cloud.commits.get((await cloud.list()).heads[0]);assert.deepEqual(newest.library,stripLegacyMidiBindings(original));
+ assert.equal(migrated.get().songs[0].midiAddress.pc,3);assert.equal(migrated.get().songs[0].displaySlots[0].midiValue,7);
+ const second=await migrated.sync();assert.equal(second.uploaded,false);assert.equal(cloud.commits.size,2);
+ const fresh=device(cloud,null,{authoritative:true,prepareLibrary:stripLegacyMidiBindings});
+ assert.equal((await fresh.sync()).uploaded,false);assert.deepEqual(fresh.get(),migrated.get());
 });
