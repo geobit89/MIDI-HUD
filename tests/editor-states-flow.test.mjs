@@ -511,7 +511,8 @@ test('cambiar el tipo conserva estados con patch, indicadores o referencias MIDI
  const before=t.snapshot().working;
  t.elements.get('moduleKind').value='expression';t.elements.get('moduleKind').onchange();
  assert.deepEqual(t.snapshot().working.bindings,before.bindings);
- assert.deepEqual(t.snapshot().working.states.find(st=>st.id===stateId),before.states.find(st=>st.id===stateId));
+ assert.deepEqual(t.snapshot().working.states.find(st=>st.id===stateId),{...before.states.find(st=>st.id===stateId),displayIndex:null,indicators:t.snapshot().working.states.find(st=>st.id===stateId).indicators});
+ assert.ok(t.snapshot().working.states.find(st=>st.id===stateId).indicators.some(ind=>ind.displayIndex===0));
 });
 test('el formulario tiene un solo nombre y las vinculaciones manuales se conservan en MIDI',()=>{
  const html=readFileSync(new URL('../editor/v3.html',import.meta.url),'utf8');

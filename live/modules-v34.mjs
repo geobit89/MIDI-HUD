@@ -1,5 +1,5 @@
 import {expressionPercent} from "../core/module-midi.mjs";
-import {normalizeSlot,resolveModuleVisual,isActionModule} from '../core/module-visuals.mjs?v=20261128-action13';
+import {normalizeSlot,resolveModuleVisual,isActionModule} from '../core/module-visuals.mjs?v=20261128-icons13c';
 import {moduleRows} from '../core/layout-v3.4.mjs';
 
 const rendered=new WeakMap(),fitters=new WeakMap();
@@ -85,7 +85,7 @@ function tileFor(doc,source,index){
  // Other devices preserve their description and icon without introducing side lanes.
  if(gt&&visual.glyph&&!expression){secondary.append(icon);sub.hidden=true;}
  else{
-  if(!cp&&visual.glyph)secondary.append(icon);
+  if((expression||!cp)&&visual.glyph)secondary.append(icon);
   sub.hidden=!sub.textContent;
   if(!sub.hidden)secondary.append(sub);
  }

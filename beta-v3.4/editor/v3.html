@@ -421,6 +421,41 @@ body.state-edit-mode{height:100dvh;min-height:0;max-height:100dvh;overflow:hidde
 #midiModuleDialog[data-compact=true] .midi-learn,#midiModuleDialog[data-compact=true] .segment button{min-height:34px;padding:4px 6px}
 #midiModuleDialog input{scroll-margin-block:38px 8px}
 
+
+/* Module editor fits the visible viewport, including keyboards, and keeps
+   the close control accessible even when the song contains many states. */
+#moduleSettingsDialog{position:fixed;inset:auto;left:var(--midi-cx,50%);top:var(--midi-cy,50%);transform:translate(-50%,-50%);margin:0;width:min(560px,calc(var(--midi-vw,100vw) - 24px));max-width:none;max-height:calc(var(--midi-vh,100dvh) - 24px);padding:clamp(10px,2vw,16px);overflow:auto;overscroll-behavior:contain}
+#moduleSettingsDialog .dialog-heading{position:sticky;top:0;z-index:3;background:#101A27;margin-bottom:6px}
+#moduleSettingsDialog .dialog-heading h2{font-size:19px}
+#moduleSettingsDialog .module-preview{min-height:68px;padding:14px 10px;margin:4px 0 8px}
+#moduleSettingsDialog .module-preview strong{font-size:18px}
+#moduleSettingsDialog .module-preview small,#settingsGlyph{font-size:13px}
+#moduleSettingsDialog .edit-field{padding:3px 0;gap:6px}
+#moduleSettingsDialog .edit-field input{margin-top:2px;padding:5px 8px;min-height:34px}
+#moduleSettingsDialog .segment{margin:8px 0;flex-wrap:wrap}
+#moduleSettingsDialog .segment button{padding:6px 3px;min-height:34px;font-size:clamp(11px,2.8vw,13px)}
+#moduleSettingsDialog .edit-label{margin:7px 0 4px}
+#moduleSettingsDialog .module-palette{grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
+#moduleSettingsDialog .module-palette button{max-width:34px;width:100%;justify-self:center}
+#moduleSettingsDialog .module-icon-field{display:flex;align-items:center;gap:10px;margin:6px 0}
+#moduleSettingsDialog .module-icon-field select{flex:1;min-width:0;margin:0;padding:5px 8px}
+#moduleSettingsDialog .toggle-row{padding:5px 0}
+#moduleSettingsDialog #moduleActivation{margin:8px 0;padding:8px}
+#moduleSettingsDialog #moduleActivation h3{margin:0 0 4px}
+#moduleSettingsDialog #moduleActivation .help{margin:4px 0;font-size:12px}
+#moduleSettingsDialog .activation-row{grid-template-columns:minmax(0,1fr) minmax(104px,.65fr);gap:6px;padding:4px 0;margin:0;font-size:14px}
+#moduleSettingsDialog .activation-row select{min-width:0;padding:5px 7px;min-height:34px}
+#moduleSettingsDialog .dialog-actions{margin-top:8px}
+#moduleSettingsDialog :is(input,select,button){scroll-margin-block:44px 8px}
+@media(min-width:800px) and (max-height:740px){
+ #moduleSettingsDialog{width:min(760px,calc(var(--midi-vw,100vw) - 24px))}
+ #moduleSettingsDialog[open]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:start}
+ #moduleSettingsDialog .dialog-heading,#moduleSettingsDialog .dialog-actions{grid-column:1/-1}
+ #moduleSettingsDialog #settingsPreview{grid-column:1}
+ #moduleSettingsDialog .edit-field,#moduleSettingsDialog .segment,#moduleSettingsDialog .edit-label,#moduleSettingsDialog .module-palette,#moduleSettingsDialog .module-icon-field,#moduleSettingsDialog .toggle-row,#moduleSettingsDialog #patchField{grid-column:1}
+ #moduleSettingsDialog #moduleActivation:not([hidden]){grid-column:2;grid-row:2/span 12;margin-top:4px}
+}
+
 </style>
 </head>
 <body>
@@ -577,10 +612,10 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
       <button id="moduleAddClose" class="dialog-wide" type="button">Cancelar</button>
     </dialog>
     <dialog id="moduleLayoutDialog" class="editor-dialog" aria-labelledby="moduleLayoutTitle"><div class="dialog-heading"><h2 id="moduleLayoutTitle">Distribución</h2><button id="moduleLayoutX" class="dialog-x" type="button" aria-label="Cerrar">×</button></div><div class="segment" aria-label="Modo de distribución"><button id="layoutAuto" type="button">Automática</button><button id="layoutManual" type="button">Personalizada</button></div><select id="moduleLayout" hidden><option value="auto">Automática</option><option value="manual">Personalizada</option></select><input id="moduleRowBreak" type="checkbox" hidden><div id="layoutPreview" class="layout-preview" aria-label="Vista previa de la distribución"></div><div class="layout-controls"><button id="moduleUp" type="button" aria-label="Mover antes">←</button><button id="layoutBreak" type="button" aria-label="Empezar una fila nueva">↵ Nueva fila</button><button id="moduleDown" type="button" aria-label="Mover después">→</button></div><div class="dialog-actions"><button id="moduleLayoutClose" type="button">Cancelar</button><button id="moduleLayoutApply" class="dialog-primary" type="button">Aplicar</button></div></dialog>
-    <dialog id="moduleSettingsDialog" class="editor-dialog" aria-labelledby="moduleSettingsTitle"><div class="dialog-heading"><h2 id="moduleSettingsTitle">Editar módulo</h2><button id="moduleSettingsX" class="dialog-x" type="button" aria-label="Cerrar">×</button></div><span id="selectedModuleLabel" hidden></span><p id="stateSelectionNote" hidden></p><div id="settingsPreview" class="module-preview"><span id="settingsStar" class="preview-star">☆</span><span id="settingsDevice" class="preview-device"></span><div><strong id="settingsName"></strong><small id="settingsSub"></small></div></div>
+    <dialog id="moduleSettingsDialog" class="editor-dialog" aria-labelledby="moduleSettingsTitle"><div class="dialog-heading"><h2 id="moduleSettingsTitle">Editar módulo</h2><button id="moduleSettingsX" class="dialog-x" type="button" aria-label="Cerrar">×</button></div><span id="selectedModuleLabel" hidden></span><p id="stateSelectionNote" hidden></p><div id="settingsPreview" class="module-preview"><span id="settingsStar" class="preview-star">☆</span><span id="settingsDevice" class="preview-device"></span><div><strong id="settingsName"></strong><small id="settingsSub"></small><span id="settingsGlyph" aria-hidden="true" hidden></span></div></div>
 <label class="edit-field"><span aria-hidden="true">Aa</span><span>Nombre<input id="moduleName" maxlength="80" placeholder="Intro, Verso, Coro…"></span></label><label class="edit-field"><span aria-hidden="true">≡</span><span>Descripción<input id="moduleSub" maxlength="75"></span></label><label class="edit-field"><span aria-hidden="true">▣</span><span>Dispositivo<input id="moduleDeviceTag" maxlength="16" placeholder="GT, MIDI, EXP…"></span></label>
 <div class="segment" aria-label="Tipo de módulo"><button id="kindControl" type="button">Estado</button><button id="kindEffect" type="button">Efecto</button><button id="kindExpression" type="button">Expresión</button><button id="kindAction" type="button">Acción</button><button id="kindUtility" type="button" hidden>Auxiliar</button></div><select id="moduleKind" hidden><option value="control">Estado musical</option><option value="effect">Efecto</option><option value="expression">Expresión</option><option value="action">Acción</option><option value="utility">Control auxiliar</option></select>
-<p class="edit-label">Color</p><div id="modulePalette" class="module-palette"></div><select id="moduleColorPreset" hidden></select><input id="moduleColor" type="text" value="#075eff" hidden><select id="moduleIcon" hidden></select>
+<p class="edit-label">Color</p><div id="modulePalette" class="module-palette"></div><select id="moduleColorPreset" hidden></select><input id="moduleColor" type="text" value="#075eff" hidden><label class="field module-icon-field" id="moduleIconField">Icono<select id="moduleIcon" aria-label="Icono del módulo"></select></label>
 <div id="initialToggleRow" class="toggle-row"><span>Estado inicial</span><button id="stateMakeInitial" type="button" class="toggle-switch" role="switch" aria-label="Estado inicial"></button></div><select id="songInitial" hidden></select><p id="statesInitialStatus" hidden></p><label class="toggle-row">Visible en LIVE<input id="moduleVisible" type="checkbox" role="switch" class="toggle-input"></label><input id="moduleHidden" type="checkbox" hidden>
 <label class="field" id="patchField">Referencia patch GT (informativa)<input id="statePatch" type="text" inputmode="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" pattern="[A-Za-z0-9\-]*" placeholder="Ej.: U01-1 o P50-5"></label>
 <section id="moduleActivation" class="section-card" hidden>
@@ -723,7 +758,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 </div>
 <input id="importFile" type="file" accept=".json,application/json" hidden>
 <input id="catalogFile" type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values" hidden>
-<dialog id="appConfirmDialog" class="editor-dialog confirm-dialog" aria-labelledby="appConfirmTitle"><div class="alert-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/></svg></div><h2 id="appConfirmTitle"></h2><p id="appConfirmMessage"></p><div class="dialog-actions"><button id="appConfirmCancel" type="button" autofocus>Cancelar</button><button id="appConfirmContinue" type="button" class="dialog-primary">Continuar</button></div></dialog><script type="module" src="./v3.mjs?v=20261128-overlays13b"></script>
+<dialog id="appConfirmDialog" class="editor-dialog confirm-dialog" aria-labelledby="appConfirmTitle"><div class="alert-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/></svg></div><h2 id="appConfirmTitle"></h2><p id="appConfirmMessage"></p><div class="dialog-actions"><button id="appConfirmCancel" type="button" autofocus>Cancelar</button><button id="appConfirmContinue" type="button" class="dialog-primary">Continuar</button></div></dialog><script type="module" src="./v3.mjs?v=20261128-icons13c"></script>
 </div>
 </body>
 </html>

@@ -6,7 +6,7 @@ import {createClockTracker} from './midi-clock.mjs';
  * Sin DOM, audio, temporizadores, redes ni envio MIDI.
  * Los datos de cancion no contienen el canal de recepcion: es un ajuste global.
  */
-import {validModuleColor,validModuleIcon,isActionModule} from "./module-visuals.mjs?v=20261128-action13";
+import {validModuleColor,validModuleIcon,isActionModule} from "./module-visuals.mjs?v=20261128-icons13c";
 import {resolveLeadSheet} from './lead-sheet-variants.mjs';
 export const ENGINE_VERSION = "1.0.0-beta.1";
 export const SCHEMA_VERSION = "2.0.0";

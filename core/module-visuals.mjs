@@ -62,7 +62,7 @@ export function moduleActivityColor(color,muted=false){
 export function resolveModuleVisual(slot,index){
  const fallback=moduleDefaults(index);
  const color=validModuleColor(slot?.color)?slot.color:fallback.color;
- const icon=validModuleIcon(slot?.icon)?slot.icon:fallback.icon;
+ const icon=validModuleIcon(slot?.icon)?slot.icon:slot?.kind==='expression'?'blank':fallback.icon;
  return {color,icon,glyph:MODULE_ICONS.find(x=>x.id===icon)?.glyph??"",
    light:color,dark:adjust(color,.48),meter:lighten(color),active:moduleActivityColor(color),inactive:moduleActivityColor(color,true)};
 }

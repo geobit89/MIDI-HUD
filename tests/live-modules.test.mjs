@@ -118,3 +118,10 @@ test('consulted song mutes every module and hides operational expression values'
 test('explicit action remains attenuated even when linked legacy indicator is active',()=>{
  const grid=new Element(document),vm=view();vm.song.displaySlots=[{name:'Reset',kind:'control',stateMode:'action',color:'#075eff'}];vm.state.indicators=[{displayIndex:0,active:true}];renderLiveModules(grid,vm);const tile=grid.querySelectorAll()[0];assert.equal(tile.dataset.momentary,'true');assert.equal(tile.dataset.activity,'inactive');assert.equal(tile.style['--module-muted-bg'],'#2a3954');assert.equal(tile.attributes['aria-pressed'],undefined);
 });
+
+test('expression glyph is optional and explicit blank removes it without modifying label or device',()=>{
+ const grid=new Element(document),vm=view();vm.song.displaySlots=[{name:'EP-2',sub:'Volumen',kind:'expression',deviceTag:'EXP',expressionCC:7}];renderLiveModules(grid,vm);
+ let tile=grid.querySelectorAll()[0];assert.equal(tile.dataset.hasGlyph,'false');
+ vm.song.displaySlots[0].icon='up';renderLiveModules(grid,vm);tile=grid.querySelectorAll()[0];assert.equal(tile.querySelector('.exicon').textContent,'▲');
+ vm.song.displaySlots[0].icon='blank';renderLiveModules(grid,vm);tile=grid.querySelectorAll()[0];assert.equal(tile.dataset.hasGlyph,'false');assert.equal(tile.querySelector('.exsub').textContent,'Volumen');
+});

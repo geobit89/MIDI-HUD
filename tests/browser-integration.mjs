@@ -171,7 +171,19 @@ try{
  await page.screenshot({path:'build/browser/states-add-dialog.png',fullPage:true});
  await page.locator('#moduleEffectAdd').click();
  assert.equal(await page.locator('#moduleSettingsDialog').isVisible(),true);
- await page.locator('#moduleName').fill('Delay de prueba');await page.locator('#moduleSettingsClose').click();
+ await page.locator('#moduleName').fill('Delay de prueba');
+ for(const [width,height] of [[620,897],[390,844],[320,568],[844,390]]){
+  await page.setViewportSize({width,height});
+  await page.waitForFunction(()=>{const d=document.querySelector('#moduleSettingsDialog'),r=d.getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&d.scrollWidth<=d.clientWidth+1;});
+  assert.equal(await page.locator('#moduleActivation').isVisible(),true);
+  assert.equal(await page.locator('#moduleIconField').isHidden(),true);
+ }
+ await page.locator('#kindExpression').click();
+ assert.equal(await page.locator('#moduleIcon').isVisible(),true);
+ await page.locator('#moduleIcon').selectOption('up');assert.equal(await page.locator('#settingsGlyph').textContent(),'▲');
+ await page.locator('#moduleIcon').selectOption('blank');assert.equal(await page.locator('#settingsGlyph').isHidden(),true);
+ await page.locator('#kindEffect').click();await page.setViewportSize({width:390,height:844});
+ await page.locator('#moduleSettingsClose').click();
  assert.equal(await stateGrid.locator('[data-activity="active"]').count(),1);
  await page.locator('#moduleDeleteSelected').click();
  assert.doesNotMatch(await page.locator('#moduleDeleteDialog').innerText(),/disquete global/i);

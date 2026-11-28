@@ -9,10 +9,10 @@ import {appStorage as localStorage,appSessionStorage as sessionStorage} from "..
 import {scanNotation} from "./chord-notation.mjs";
 import {prepareLeadSheetSave,convertLeadSheetDraft} from "./sheet-save.mjs?v=20261128-editor8e";
 import {LIBRARY_KEY,BACKUP_KEY,readLibrarySource,saveLibrary,replaceLibrary} from "../core/library-storage.mjs?v=20261127-drive7";
-import {normalizeLibrary,validateLibrary,REPERTOIRE_CONTEXT_ID,repertoireContext} from "../core/engine-v1.mjs?v=20261128-overlays13b";
+import {normalizeLibrary,validateLibrary,REPERTOIRE_CONTEXT_ID,repertoireContext} from "../core/engine-v1.mjs?v=20261128-icons13c";
 import {resolveLiveSelection} from "../core/live-selection-v34.mjs?v=20261128-library2";
 import {installCloudSync} from "../core/sync-ui.mjs?v=20261127-drive7";
-import {MODULE_COLORS,MODULE_ICONS,normalizeSlot,resolveModuleVisual} from "../core/module-visuals.mjs?v=20261128-action13";
+import {MODULE_COLORS,MODULE_ICONS,normalizeSlot,resolveModuleVisual} from "../core/module-visuals.mjs?v=20261128-icons13c";
 import {parseLeadSheetText,formatLeadSheetText} from "./lead-sheet-text.mjs?v=20261128-editor8e";
 import {findRecoverable,mergeRecoveredRepertoire} from "./recovery-v1.mjs?v=20261127-drive7";
 import {resolveLeadSheet,createLeadSheetVariant,selectPlaylistLeadSheet,addSongToPlaylist,syncDefaultLeadSheet} from "../core/lead-sheet-variants.mjs";
@@ -26,7 +26,7 @@ import {
  newStateWithModule,duplicateStateWithModule,assignStateModule,setInitialState,useModuleAsInitialState,ensureModuleState,
  addConfiguredModule,renameModule,setModulePurpose,modulePurpose,deleteSelectedModule,
  moduleActivation,setModuleActiveOnEntry,moduleActivationActions
-} from "./editor-model.mjs?v=20261128-overlays13b";
+} from "./editor-model.mjs?v=20261128-icons13c";
 
 /**
  * Editor MIDI HUD v3
@@ -660,6 +660,7 @@ const kinds=[['kindControl','control'],['kindEffect','effect'],['kindExpression'
 function paintDialogPreview(prefix,color){
  const slot=normalSlot(activeModule),visual=resolveModuleVisual({...slot,color:color||slot.color},activeModule).active;
  const preview=$(prefix+'Preview');preview.style.background=visual.background;preview.style.color=visual.foreground;
+ if(prefix==='settings'){const glyph=resolveModuleVisual(slot,activeModule).glyph;const el=$('settingsGlyph');el.textContent=glyph;el.hidden=!glyph;}
  $(prefix+'Name').textContent=slot.name;$(prefix+'Sub').textContent=slot.sub;
  $(prefix+'Device').textContent=slot.deviceTag;$(prefix+'Device').hidden=!slot.deviceTag;
  $(prefix+'Star').hidden=!currentState()||currentState().id!==currentSong().initialStateId;
@@ -669,6 +670,7 @@ function renderModuleDialog(){
  const type=$('moduleKind').value;
  for(const [id,value] of kinds){$(id).setAttribute('aria-pressed',String(type===value));$(id).disabled=!has;}
  $('kindUtility').hidden=type!=='utility';
+ $('moduleIconField').hidden=type!=='expression';
  $('moduleVisible').checked=!slot.hidden;$('moduleVisible').disabled=!has;
  $('patchField').hidden=!currentState();$('stateCopy').disabled=!has&&!currentState();
  paintDialogPreview('settings');
@@ -800,7 +802,7 @@ function applyModuleLayout(){
 }
 function openModuleSettings(){
  if(!Number.isInteger(activeModule)&&!currentState())return;
- if(!$("moduleSettingsDialog").open)$("moduleSettingsDialog").showModal();
+ if(!$("moduleSettingsDialog").open)$("moduleSettingsDialog").showModal();fitMidiDialog();
 }
 function requestModuleDeletion(){
  if($("moduleDeleteSelected").disabled||!Number.isInteger(activeModule))return;
@@ -1225,16 +1227,19 @@ function resetMidiFields(){
 }
 // Account for the visual viewport, including the native on-screen keyboard.
 function fitMidiDialog(){
- const dialog=$("midiModuleDialog");if(!dialog.open)return;
- const vv=window.visualViewport,h=vv?.height||innerHeight,w=vv?.width||innerWidth;
- dialog.style.setProperty('--midi-vh',h+'px');dialog.style.setProperty('--midi-vw',w+'px');
- dialog.style.setProperty('--midi-cx',((vv?.offsetLeft||0)+w/2)+'px');
- dialog.style.setProperty('--midi-cy',((vv?.offsetTop||0)+h/2)+'px');
- dialog.dataset.compact=String(h<560);
- const active=document.activeElement;
- if(active?.matches('input')&&dialog.contains(active))active.scrollIntoView({block:'nearest',inline:'nearest'});
+ const vv=window.visualViewport,h=vv?.height||window.innerHeight,w=vv?.width||window.innerWidth;
+ if(!h||!w)return;
+ for(const id of ['midiModuleDialog','moduleSettingsDialog']){
+  const dialog=$(id);if(!dialog?.open)continue;
+  dialog.style.setProperty('--midi-vh',h+'px');dialog.style.setProperty('--midi-vw',w+'px');
+  dialog.style.setProperty('--midi-cx',((vv?.offsetLeft||0)+w/2)+'px');
+  dialog.style.setProperty('--midi-cy',((vv?.offsetTop||0)+h/2)+'px');
+  dialog.dataset.compact=String(h<560);
+  const active=document.activeElement;
+  if(active?.matches?.('input')&&dialog.contains(active))active.scrollIntoView?.({block:'nearest',inline:'nearest'});
+ }
 }
-window.addEventListener('resize',fitMidiDialog);
+window.addEventListener?.('resize',fitMidiDialog);
 window.visualViewport?.addEventListener('resize',fitMidiDialog);
 window.visualViewport?.addEventListener('scroll',fitMidiDialog);
 function openMidiModule(){
