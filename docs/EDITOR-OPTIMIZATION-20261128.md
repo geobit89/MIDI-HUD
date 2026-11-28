@@ -87,3 +87,6 @@ CI 46143349442: unitarias, Worker, recursos e integración Editor exitosos. Geom
 
 ## Revisión 9 — selector de transporte web (28/11)
 Usuario solicita selector deslizante Bluetooth / USB en Ajustes > Dispositivos. Dos posiciones con acento naranja, acción Buscar dispositivos existente. Web Bluetooth explícito incluso en escritorio con Web MIDI disponible; USB enumera entradas MIDI del sistema (Web MIDI no garantiza metadatos de transporte, se aclara en interfaz y se excluyen puertos explícitamente Bluetooth). Seleccionar posición no desconecta ni envía MIDI; conserva canal RX y flujo actual. Opciones no soportadas se deshabilitan; apps nativas conservan flujo anterior. Atajos HOME eligen transporte si compatible. Se añade prueba GATT simulada escritorio con ambas API y regresión sin BLE. Pendiente CI y validación física; no publicar sin autorización.
+
+### Revisión 9a — limpieza visual
+Usuario elimina el subtexto explicativo del selector Bluetooth / USB. Se conserva selector, búsqueda, mensajes reales de conexión y comportamiento MIDI. Sin cambios de funcionalidad ni publicación.
