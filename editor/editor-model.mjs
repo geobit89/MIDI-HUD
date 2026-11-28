@@ -4,7 +4,7 @@ import {migrateLeadSheets} from '../core/lead-sheet-variants.mjs';
  * MIDI HUD / Editor visual - operaciones puras sobre la biblioteca v2.
  * No altera hardware ni mezcla la configuracion de canal global con canciones.
  */
-import {normalizeLibrary,validateLibrary} from "../core/engine-v1.mjs?v=20261128-effects13a";
+import {normalizeLibrary,validateLibrary} from "../core/engine-v1.mjs?v=20261128-overlays13b";
 import {normalizeSlot,isActionModule} from "../core/module-visuals.mjs?v=20261128-action13";
 import {midiCCFor} from "../core/module-midi.mjs?v=20261128-action13";
 
@@ -261,7 +261,7 @@ export function renameModule(db,songId,index,name){
  requireThat(slot&&typeof name==='string'&&name.length<=80,'nombre de módulo inválido');
  const automatic=modulePurpose(db,songId,index)==='control';
  slot.name=name;
- const id=automatic?ensureModuleState(db,songId,index):modulePurpose(db,songId,index)==='action'?null:db.states.find(st=>st.songId===songId&&st.displayIndex===index)?.id??null;
+ const id=automatic?ensureModuleState(db,songId,index):['action','effect','expression'].includes(modulePurpose(db,songId,index))?null:db.states.find(st=>st.songId===songId&&st.displayIndex===index)?.id??null;
  if(id)db.states.find(st=>st.id===id).name=name;
  if(['effect','expression'].includes(modulePurpose(db,songId,index)))
   for(const state of db.states.filter(st=>st.songId===songId))

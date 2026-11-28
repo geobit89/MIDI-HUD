@@ -107,3 +107,18 @@ test('effect MIDI and visual rehearsal never select the state formerly linked to
  const fresh=addConfiguredModule(db,songId,'control');db.states.find(st=>st.id===fresh.stateId).gtPatch=12;
  assert.equal(setModulePurpose(db,songId,fresh.index,'effect'),null);assert.equal(db.states.find(st=>st.id===fresh.stateId).displayIndex,null);assert.ok(moduleActivation(db,songId,fresh.index));assert.equal(validateLibrary(db),true);
 });
+
+test('expression activation, pedal position and musical state stay independent during MIDI and visual rehearsal',()=>{
+ const {db,songId,song}=fixture(),{index}=addConfiguredModule(db,songId,'expression');
+ Object.assign(song.displaySlots[index],{name:'Morph',expressionCC:91});
+ setModuleActiveOnEntry(db,songId,index,song.initialStateId,true);
+ const other=db.states.find(st=>st.id===song.stateIds[1]);other.displayIndex=index;
+ setBindingActions(db,100,127,[{type:'SELECT_SONG',songId}]);
+ const hud=createEngine(db);hud.dispatch({type:'MIDI_CC',channel:1,cc:100,value:127});
+ const base=hud.getState().activeStateId,send=value=>hud.dispatch({type:'MIDI_CC',channel:1,cc:91,value});
+ const lit=view=>view.state.indicators.some(ind=>ind.displayIndex===index&&ind.active);
+ let r=send(64);assert.equal(r.state.activeStateId,base);assert.equal(r.view.expressions[91],64);assert.equal(lit(r.view),true);
+ const before=hud.getState();r=hud.dispatch({type:'PREVIEW_EFFECT',index});assert.equal(r.view.state.id,base);assert.equal(lit(r.view),false);assert.equal(r.view.expressions[91],64);assert.deepEqual(r.state.indicatorOverrides,before.indicatorOverrides);assert.equal(r.state.activeStateId,base);
+ r=send(0);assert.equal(r.view.isPreview,false);assert.equal(r.state.activeStateId,base);assert.equal(lit(r.view),true);assert.equal(r.view.expressions[91],0);
+ r=hud.dispatch({type:'PREVIEW_EFFECT',index});assert.equal(lit(r.view),false);r=hud.dispatch({type:'PREVIEW_EFFECT',index});assert.equal(lit(r.view),true);assert.equal(r.state.activeStateId,base);
+});

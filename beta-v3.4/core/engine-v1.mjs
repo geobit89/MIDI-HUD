@@ -345,7 +345,9 @@ export function createEngine(source, {midiChannel=1,repertoireId=null,songId=nul
     const overrides=operationalView?session.indicatorOverrides:{};
     const indicators=(st.indicators||[]).map(x=>({...x,active:overrides[x.id]??!!x.active}));
     (song.displaySlots||[]).forEach((slot,index)=>{
-      if(slot.kind==='expression'||slot.stateMode!=='effect'||isActionModule(slot))return;
+      if(isActionModule(slot)||slot.kind!=='expression'&&slot.stateMode!=='effect')return;
+      // Keep the legacy position-based display if no activation indicator exists.
+      if(slot.kind==='expression'&&!slot.indicatorId&&!(st.indicators||[]).some(i=>i.displayIndex===index)&&!Object.hasOwn(session.previewEffects||{},index))return;
       for(const target of effectTargets(song,st,index)){
         const existing=indicators.find(i=>i.id===target.id);
         if(existing)existing.displayIndex=index;
@@ -409,8 +411,10 @@ export function createEngine(source, {midiChannel=1,repertoireId=null,songId=nul
         break;
       case "PREVIEW_EFFECT": {
         const view=getViewModel(),song=songs.get(view.song.id),slot=song?.displaySlots?.[event.index];
-        if(!slot||slot.stateMode!=='effect'||slot.kind==='expression'||isActionModule(slot)||view.song.id!==session.activeSongId)break;
-        const active=view.state.indicators.some(ind=>ind.displayIndex===event.index&&ind.active);
+        if(!slot||slot.kind!=='expression'&&slot.stateMode!=='effect'||isActionModule(slot)||view.song.id!==session.activeSongId)break;
+        const indicators=view.state.indicators.filter(ind=>ind.displayIndex===event.index);
+        const value=view.expressions?.[slot.expressionCC];
+        const active=indicators.length?indicators.some(ind=>ind.active):slot.kind==='expression'&&Number.isInteger(value)&&(slot.expressionCC===7||value>0);
         next.previewSongId=view.song.id;
         next.previewEffects={...next.previewEffects,[event.index]:!active};
         next.previewModuleIndex=null;

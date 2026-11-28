@@ -137,10 +137,10 @@ export function renderLiveModules(grid,vm){
   if(tile.dataset.momentary){tile.dataset.activity='inactive';tile.dataset.consulted='false';tile.removeAttribute?.('aria-pressed');continue;}
   const indicators=vm.state.indicators.filter(ind=>ind.displayIndex===i);
   const lit=indicators.some(ind=>ind.active);
-  const selected=vm.state.displayIndex===i&&slot?.stateMode!=='effect';
+  const selected=vm.state.displayIndex===i&&slot?.stateMode!=='effect'&&slot?.kind!=='expression';
   const expression=slot?.kind==='expression';
   const active=expression
-   ? (indicators.length ? lit : selected||Number.isInteger(value)&&(cc===7||value>0))
+   ? (indicators.length ? lit : Number.isInteger(value)&&(cc===7||value>0))
    : lit||selected&&slot?.stateMode!=='effect';
   tile.dataset.activity=active?'active':'inactive';
   tile.setAttribute('aria-pressed',String(active));

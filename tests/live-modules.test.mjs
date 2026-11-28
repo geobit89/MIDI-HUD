@@ -19,7 +19,8 @@ test('cambiar estado conserva los nodos y las filas durante LIVE',()=>{
  assert.equal(tiles.length,2);assert.equal(tiles[0].attributes['aria-pressed'],'true');
  vm.state.displayIndex=1;renderLiveModules(grid,vm);
  assert.deepEqual(grid.children,rows);assert.equal(grid.querySelectorAll()[0],tiles[0]);
- assert.equal(grid.querySelectorAll()[1],tiles[1]);assert.equal(tiles[1].attributes['aria-pressed'],'true');
+ assert.equal(grid.querySelectorAll()[1],tiles[1]);assert.equal(tiles[1].attributes['aria-pressed'],'false');
+ vm.state.indicators=[{displayIndex:1,active:true}];renderLiveModules(grid,vm);assert.equal(tiles[1].attributes['aria-pressed'],'true');
  assert.equal(tiles[1].className,'expression adaptive-expression');
 });
 test('cambiar de canción reconstruye con los índices originales y sin huecos ocultos',()=>{

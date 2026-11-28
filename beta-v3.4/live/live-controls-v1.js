@@ -62,7 +62,7 @@
     const index=Number(node.dataset.hudIndex);
     if(!song||!Number.isInteger(index)||index<0||index>=song.displaySlots.length)return;
     const slot=song.displaySlots[index];
-    if(slot.stateMode==='effect'&&slot.kind!=='expression'){engine.dispatch({type:"PREVIEW_EFFECT",index});return;}
+    if(slot.kind==='expression'||slot.stateMode==='effect'){engine.dispatch({type:"PREVIEW_EFFECT",index});return;}
     const state=slot.kind==='expression'||slot.stateMode==='manual'?null:library.states.find(s=>s.songId===song.id&&s.displayIndex===index);
     engine.dispatch(state?{type:"PREVIEW_STATE",stateId:state.id}:{type:"PREVIEW_MODULE",index});
   }
