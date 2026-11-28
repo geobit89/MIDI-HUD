@@ -247,8 +247,7 @@ try{
  const stateCount=await page.locator('#moduleGrid .module-select-tile:visible').count();
  await page.locator('[data-tab="midi"]').click();
  assert.equal(await page.locator('#midiAdvancedOpen,#midiAdvancedDialog').count(),0);
- assert.equal(await page.locator('#legacyMidiCompatibility').isHidden(),true);
- assert.equal(await page.locator('#legacyMidiCompatibility').getAttribute('inert'),'');
+ assert.equal(await page.locator('#legacyMidiCompatibility,#midiMatrix,#actionAdd,#moduleMidiValue,#moduleExpressionCC').count(),0);
  assert.equal(await page.getByText('Rompecabezas MIDI',{exact:true}).count(),0);
  const preset=await page.locator('.preset-card').evaluate(p=>{const r=p.getBoundingClientRect(),label=p.querySelector('strong').getBoundingClientRect(),v=p.querySelector('.preset-values').getBoundingClientRect();return {height:r.height,inline:Math.abs(label.top+label.height/2-v.top-v.height/2)<3,overflow:p.scrollWidth>p.clientWidth+1};});
  assert.ok(preset.height<=44&&preset.inline&&!preset.overflow,JSON.stringify(preset));

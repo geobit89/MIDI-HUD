@@ -8,10 +8,10 @@ import {LIBRARY_ICONS} from "../core/library-icons.mjs?v=20261128-editor8e";
 import {appStorage as localStorage,appSessionStorage as sessionStorage} from "../core/environment.mjs?v=20261127-drive7";
 import {scanNotation} from "./chord-notation.mjs";
 import {prepareLeadSheetSave,convertLeadSheetDraft} from "./sheet-save.mjs?v=20261128-editor8e";
-import {LIBRARY_KEY,BACKUP_KEY,readLibrarySource,saveLibrary,replaceLibrary} from "../core/library-storage.mjs?v=20261127-drive7";
+import {LIBRARY_KEY,BACKUP_KEY,readLibrarySource,saveLibrary,replaceLibrary,stripLegacyMidiBindings} from "../core/library-storage.mjs?v=20261128-editor13g";
 import {normalizeLibrary,validateLibrary,REPERTOIRE_CONTEXT_ID,repertoireContext} from "../core/engine-v1.mjs?v=20261128-icons13d";
 import {resolveLiveSelection} from "../core/live-selection-v34.mjs?v=20261128-library2";
-import {installCloudSync} from "../core/sync-ui.mjs?v=20261127-drive7";
+import {installCloudSync} from "../core/sync-ui.mjs?v=20261128-editor13g";
 import {MODULE_COLORS,MODULE_ICONS,normalizeSlot,resolveModuleVisual,paintModuleIcon} from "../core/module-visuals.mjs?v=20261128-icons13d";
 import {parseLeadSheetText,formatLeadSheetText} from "./lead-sheet-text.mjs?v=20261128-editor8e";
 import {findRecoverable,mergeRecoveredRepertoire} from "./recovery-v1.mjs?v=20261127-drive7";
@@ -21,11 +21,10 @@ import {prepareLeadSheetText} from "./lead-sheet-text.mjs";
 import {parseSongCatalog,mergeSongCatalog} from "./catalog-import.mjs?v=20261128-library2";
 import {
  newSong,newRepertoire,renameRepertoire,deleteSong,deleteCatalogSong,deleteRepertoire,moveSong,
- newState,duplicateState,deleteState,moveState,deleteBinding,bindingFor,setBindingActions,
- chocolateMatrix,actionDescription,diagnostics,addModule,moveModule,removeModule,
+ newState,duplicateState,deleteState,moveState,addModule,moveModule,removeModule,
  newStateWithModule,duplicateStateWithModule,assignStateModule,setInitialState,useModuleAsInitialState,ensureModuleState,
  addConfiguredModule,renameModule,setModulePurpose,modulePurpose,deleteSelectedModule,
- moduleActivation,setModuleActiveOnEntry,moduleActivationActions
+ moduleActivation,setModuleActiveOnEntry
 } from "./editor-model.mjs?v=20261128-icons13d";
 
 /**
@@ -42,7 +41,7 @@ const STORAGE=LIBRARY_KEY,BACKUP=BACKUP_KEY,SOURCE="../config/midi-hud-data-v2.j
 const SECTIONS=["states","sheet","midi"];
 const LABELS={states:"Estados",sheet:"Lead sheet",midi:"MIDI"};
 let committed=null,working=null,activeRep=null,activeSong=null,activeState=null;
-let activeModule=0,activeTab="states",hasDraft=false,cc=20,value=127;
+let activeModule=0,activeTab="states",hasDraft=false;
 let leadSource="",leadParse=null,catalogMode=false,masterSheetId=null;
 let libraryView="lists",pickerIds=[],pickerTarget=null,dragSong=null,deleteTarget=null;
 let modulePage=0,modulePageSong=null;
@@ -269,8 +268,9 @@ function persistLibrary(next,message){
  if(current&&JSON.stringify(migrateCatalog(JSON.parse(current)))!==JSON.stringify(committed))
   throw Error("La biblioteca confirmada cambió en otra sesión. Conserva el borrador y revisa los cambios antes de reemplazarla.");
  validateLibrary(next);
- const written=migrateCatalog(next);
+ let written=stripLegacyMidiBindings(migrateCatalog(next));
  recordCatalogChanges(committed,written);
+ written=stripLegacyMidiBindings(written);
  written.revision=(Number.isInteger(written.revision)?written.revision:0)+1;
  written.updatedAt=new Date().toISOString();
  const raw=readLibrarySource(localStorage);
@@ -851,10 +851,6 @@ function renderModuleActivation(){
 }
 function renderStates(){
  const slot=currentSlot();
- $('moduleMidiValue').value=slot.midiValue??'';
- $('moduleExpressionCC').value=slot.expressionCC??'';
- $('moduleMidiValue').disabled=!Number.isInteger(activeModule)||slot.kind==='expression';
- $('moduleExpressionCC').disabled=slot.kind!=='expression';
 
  const states=currentSong().stateIds;
  const pills=$("stateList");pills.replaceChildren();
@@ -1053,122 +1049,6 @@ function paintLead(){
   chart.append(make("p","Escribe una sección y sus compases para generar la vista previa.","sheet-helper"));
  }
 }
-function midiNumber(id){const raw=$(id).value;return raw.trim()===''?NaN:Number(raw);}
-function pair(){return {cc:midiNumber("midiCC"),value:midiNumber("midiValue")};}
-function validatePair(){
- const v=pair();
- if(!Number.isInteger(v.cc)||v.cc<0||v.cc>127||
-    !Number.isInteger(v.value)||v.value<0||v.value>127)
-  throw Error("CC y valor deben estar entre 0 y 127.");
- return v;
-}
-function chooseMessage(nextCC,nextValue){cc=nextCC;value=nextValue;renderMidi();}
-function midiTarget(){
- const type=$("actionType").value;
- let records=[];
- if(type==="ACTIVATE_STATE")
-  records=working.states.map(st=>[st.id,(working.songs.find(s=>s.id===st.songId)?.title||"")+" · "+st.name]);
- else if(type==='MODULE_ON'||type==='MODULE_OFF'){
-  for(const song of working.songs)for(const [index,slot] of (song.displaySlots||[]).entries())
-   if(['effect','expression'].includes(modulePurpose(working,song.id,index)))
-    records.push([JSON.stringify([song.id,index]),song.title+' · '+slot.name]);
- }
- else if(type==="SELECT_SONG")records=working.songs.map(s=>[s.id,s.title]);
- else{
-  const ids=new Map();
-  for(const st of working.states)for(const indicator of st.indicators||[]){
-   if(!ids.has(indicator.id))ids.set(indicator.id,indicator.label);
-  }
-  records=[...ids].map(([id,title])=>[id,title+" ("+id+")"]);
- }
- const previous=$("actionTarget").value;
- entries("actionTarget",records,previous||records[0]?.[0]);
- $("actionTargetWrap").hidden=!records.length;
- $("actionActiveWrap").hidden=type!=="SET_INDICATOR";
- $("actionAdd").disabled=!records.length;
-}
-function renderMidiMatrix(){
- const area=$("midiMatrix");area.replaceChildren();
- let cells;
- try{cells=chocolateMatrix(working,{
-  songId:activeSong,startCC:midiNumber("matrixStart"),value:midiNumber("matrixValue")
- });}
- catch(e){area.append(make("p",e.message,"warning"));return;}
- area.append(make("span","","axis"));
- for(const name of ["A","B","C","D"])area.append(make("span",name,"axis"));
- for(const bank of cells){
-  area.append(make("span",bank[0].bank,"axis"));
-  for(const position of bank){
-   const chosen=cc===position.cc&&value===position.value;
-   const tile=button("",()=>chooseMessage(position.cc,position.value),
-    "cell"+(position.binding?" assigned":"")+(chosen?" picked":""));
-   tile.title="Banco "+position.bank+", botón "+position.button+", CC "+position.cc;
-   tile.setAttribute("aria-pressed",String(chosen));
-   tile.append(make("strong",position.bank+position.button),
-    make("span","CC "+position.cc+(position.binding?" · ●":"")));
-   area.append(tile);
-  }
- }
-}
-function changeActions(action){
- const found=bindingFor(working,cc,value,activeSong);
- if(!found)return;
- setBindingActions(working,cc,value,found.actions,activeSong);
- const current=bindingFor(working,cc,value,activeSong);
- action(current);
- if(!current.actions.length)deleteBinding(working,cc,value,activeSong);
- dirty();renderMidi();
-}
-function renderMidi(){
- $("midiCC").value=String(cc);$("midiValue").value=String(value);
- renderMidiMatrix();
- midiTarget();
- const b=bindingFor(working,cc,value,activeSong),root=$("midiActionList");
- root.replaceChildren();
- if(!b)root.append(make("p","Sin acciones asignadas a este mensaje.","help"));
- else{
-  b.actions.forEach((a,i)=>{
-   const row=make("div",undefined,"action-row");
-   row.append(make("span",(i+1)+". "+actionDescription(working,a),"name"));
-   const controls=make("div",undefined,"action-actions");
-   const up=button("↑",()=>changeActions(b=>{
-    [b.actions[i-1],b.actions[i]]=[b.actions[i],b.actions[i-1]];
-   }),"small");up.disabled=i===0;
-   const down=button("↓",()=>changeActions(b=>{
-    [b.actions[i+1],b.actions[i]]=[b.actions[i],b.actions[i+1]];
-   }),"small");down.disabled=i===b.actions.length-1;
-   controls.append(up,down,button("Eliminar",()=>changeActions(b=>{
-    b.actions.splice(i,1);
-   }),"small danger"));
-   row.append(controls);root.append(row);
-  });
-  root.append(button("Eliminar mensaje MIDI",()=>{
-   if(!window.confirm("¿Eliminar CC "+cc+" / valor "+value+"?"))return;
-   deleteBinding(working,cc,value,activeSong);dirty();renderMidi();
-  },"small danger"));
- }
- const table=$("bindingsTable");table.replaceChildren();
- const effective=new Map(working.bindings.map(b=>[b.cc+":"+b.value,b]));
- for(const b of currentSong().midiBindings||[])effective.set(b.cc+":"+b.value,b);
- const bindings=[...effective.values()].filter(b=>b.actions.length).sort((a,b)=>a.cc-b.cc||a.value-b.value);
- $("bindingCount").textContent=bindings.length+" mensaje(s)";
- if(!bindings.length){
-  const tr=make("tr");const td=make("td","Sin asignaciones.");
-  td.colSpan=3;tr.append(td);table.append(tr);
- }
- for(const assigned of bindings){
-  const tr=make("tr");
-  const text=assigned.actions.map(a=>actionDescription(working,a)).join(" · ");
-  const last=make("td");
-  last.append(button("Editar",()=>chooseMessage(assigned.cc,assigned.value),"small"));
-  tr.append(make("td","CC "+assigned.cc+" / "+assigned.value),make("td",text),last);
-  table.append(tr);
- }
- const problems=$("midiWarnings");problems.replaceChildren();
- const warnings=diagnostics(working);
- if(!warnings.length)problems.append(make("p","No se detectan conflictos.","help"));
- else for(const w of warnings)problems.append(make("div",w.message,"warning"));
-}
 function render(){
  if(!working)return;
  selected();sidebar();renderCatalog();if(libraryView==="picker")renderPicker();
@@ -1178,7 +1058,7 @@ function render(){
  for(const node of document.querySelectorAll("[data-tab]"))node.disabled=empty;
  if(!empty){ensureSlots();renderSong();renderStates();}
  if(!empty&&activeTab==="sheet"){renderLeadSheetFields();renderLead();}
- else if(!empty&&activeTab==="midi")renderMidi();
+
  for(const node of document.querySelectorAll("[data-tab]")){
   const on=node.dataset.tab===activeTab;
   node.classList.toggle("active",on);
@@ -1327,7 +1207,7 @@ function commitMidiModule(){
   const slots=currentSong().displaySlots.map((s,i)=>i===activeModule?next:s);
   validateModuleMidi(slots);
   if(JSON.stringify(slots[activeModule])!==JSON.stringify(currentSlot())){
-   currentSong().displaySlots=slots;dirty();renderStates();renderMidi();
+   currentSong().displaySlots=slots;dirty();renderStates();
   }
   $("midiDialogError").hidden=true;return true;
  }catch(error){
@@ -1390,8 +1270,6 @@ function register(){
 
  $("midiModulePagePrev").onclick=()=>changeModulePage(-1);$("midiModulePageNext").onclick=()=>changeModulePage(1);
  for(const field of ['songCC0','songPC'])$(field).addEventListener('input',commitPreset);
- $('moduleMidiValue').addEventListener('input',()=>{setSlotProperty('midiValue',$('moduleMidiValue').value===''?null:Number($('moduleMidiValue').value));});
- $('moduleExpressionCC').addEventListener('change',()=>{setSlotProperty('expressionCC',$('moduleExpressionCC').value===''?null:Number($('moduleExpressionCC').value));});
 
  $("libraryToggle").onclick=()=>toggleLibrary();
  $("editorHistoryOpen").onclick=()=>{$("editorMenu").open=false;$("editorHistory").showModal();};
@@ -1616,38 +1494,6 @@ function register(){
    notice("Cifrado convertido a "+target+". Pulsa Guardar para publicarlo.");
   }catch(e){notice("No se convirtió: "+e.message,true);}
  };
- $("matrixStart").onchange=renderMidi;
- $("matrixValue").onchange=renderMidi;
- for(const name of ["midiCC","midiValue"]){
-  $(name).onchange=()=>{
-   try{
-    const pair=validatePair();cc=pair.cc;value=pair.value;
-    renderMidi();
-   }catch(e){notice(e.message,true);}
-  };
- }
- $("actionType").onchange=midiTarget;
- $("actionAdd").onclick=()=>{
-  let pair;
-  try{pair=validatePair();}catch(e){notice(e.message,true);return;}
-  if(pair.cc===0){notice("CC0 está reservado al banco de canciones; configura CC0 y PC en MIDI.",true);return;}
-  const type=$("actionType").value,target=$("actionTarget").value;
-  if(!target)return;
-  let actions;
-  try{
-   if(type==='MODULE_ON'||type==='MODULE_OFF'){
-    const [songId,index]=JSON.parse(target);
-    actions=moduleActivationActions(working,songId,index,type==='MODULE_ON');
-   }else actions=[type==="ACTIVATE_STATE"?{type,stateId:target}:
-    type==="SELECT_SONG"?{type,songId:target}:
-    {type,indicatorId:target,active:$("actionActive").value==="true"}];
-  }catch(error){notice(error.message,true);return;}
-  const found=bindingFor(working,pair.cc,pair.value,activeSong);
-  if(found)setBindingActions(working,pair.cc,pair.value,[...found.actions,...actions],activeSong);
-  else setBindingActions(working,pair.cc,pair.value,actions,activeSong);
-  cc=pair.cc;value=pair.value;
-  dirty();renderMidi();
- };
  // Importación aditiva del catálogo: jamás reemplaza estados, lead sheets ni asignaciones MIDI.
  async function importCatalogText(text){
   try{
@@ -1710,7 +1556,7 @@ function register(){
    const incoming=normalizeLibrary(JSON.parse(await file.text()));
    validateLibrary(incoming);
    if(!window.confirm("¿Importar y reemplazar la biblioteca actual? Se guarda una copia previa."))return;
-   const written=migrateCatalog(incoming);replaceLibrary(localStorage,written,committed);
+   const written=stripLegacyMidiBindings(migrateCatalog(incoming));replaceLibrary(localStorage,written,committed);
    committed=written;working=copy(written);clearDrafts();activeRep=working.repertoires[0]?.id??null;catalogMode=activeRep===null;masterSheetId=null;activeSong=(currentRep()?.songIds||repertoireContext(working).songIds)[0]??null;
    activeState=currentSong()?.initialStateId??null;activeModule=currentState()?.displayIndex??null;
    hasDraft=false;refreshLeadSource();render();notice('Biblioteca importada.');window.dispatchEvent?.(new Event('hud-library-saved'));
@@ -1729,7 +1575,7 @@ function register(){
   if(!window.confirm("¿Recuperar la biblioteca guardada antes del último cambio?"))return;
   try{
    const last=normalizeLibrary(JSON.parse(backup));validateLibrary(last);
-   const written=replaceLibrary(localStorage,last,committed);
+   const written=replaceLibrary(localStorage,stripLegacyMidiBindings(last),committed);
    committed=migrateCatalog(written);working=copy(committed);hasDraft=false;clearDrafts();selected();refreshLeadSource();
    render();notice("Se ha recuperado el guardado anterior.");window.dispatchEvent?.(new Event('hud-library-saved'));
   }catch(e){notice("Error al deshacer: "+e.message,true);}
@@ -1775,7 +1621,7 @@ function scanOldLibraries(){
     activeRep=result.repertoireId;
     activeSong=result.library.repertoires.find(r=>r.id===activeRep).songIds[0];
     activeState=result.library.songs.find(x=>x.id===activeSong).initialStateId;
-    working=result.library;selected();refreshLeadSource();dirty();render();
+    working=stripLegacyMidiBindings(result.library);selected();refreshLeadSource();dirty();render();
     notice("Repertorio recuperado en el borrador. El original se conservó; confirma con Guardar.");
     toggleLibrary(false);
    }catch(e){notice("No se pudo recuperar: "+e.message,true);}
@@ -1873,10 +1719,19 @@ async function boot(){
  committed=migrateCatalog(library);working=copy(committed);
  activeRep=working.repertoires[0]?.id??null;catalogMode=activeRep===null;activeSong=(currentRep()?.songIds||repertoireContext(working).songIds)[0]??null;
  activeState=currentSong()?.stateIds[0]??null;activeModule=currentState()?.displayIndex??0;
- const recovered=restoreDraft();selected();refreshLeadSource();
+ const recovered=restoreDraft();
+ // User-authorized cutover: keep an immutable pre-migration copy, then publish only official MIDI.
+ const clean=stripLegacyMidiBindings(working);
+ if(JSON.stringify(clean)!==JSON.stringify(working)){
+  if(saved){const key="midiHudBeforeOfficialMidi13g";if(!localStorage.getItem(key)){localStorage.setItem(key,saved);if(localStorage.getItem(key)!==saved)throw Error("No se pudo verificar el respaldo MIDI anterior.");}}
+  working=clean;
+  if(recovered){dirty();}else if(saved){working.revision=(working.revision||0)+1;working.updatedAt=new Date().toISOString();replaceLibrary(localStorage,working,committed);committed=copy(working);}
+  else committed=copy(working);
+ }
+ selected();refreshLeadSource();
  render();notice(recovered?"Borrador recuperado. LIVE mantiene la última versión confirmada.":saved?"Biblioteca confirmada. Cambios libres entre pestañas; Guardar al finalizar.":"Editor listo con datos de ejemplo.");
  installCloudSync({
-  host:$("cloudSync"),storage:localStorage,mode:"editor",
+  host:$("cloudSync"),storage:localStorage,mode:"editor",prepareLibrary:stripLegacyMidiBindings,
   // Nunca publicar el repertorio de demostración como si fuera una biblioteca guardada.
   getLocal:()=>{
    const saved=readLibrarySource(localStorage);
@@ -1885,7 +1740,7 @@ async function boot(){
   canApply:()=>!hasDraft&&!saving,
   onApplied:next=>{
    // No persistir de nuevo: el controlador ya guardó y respaldó la versión recibida.
-   committed=migrateCatalog(next);validateLibrary(committed);
+   committed=stripLegacyMidiBindings(migrateCatalog(next));validateLibrary(committed);
    working=copy(committed);hasDraft=false;clearDrafts();
    selected();refreshLeadSource();
    render();notice("Repertorios y configuraciones recibidos desde Google Drive.");

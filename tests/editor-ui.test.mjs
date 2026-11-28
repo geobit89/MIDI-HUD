@@ -27,7 +27,7 @@ test("el editor contiene los campos musicales aprobados sin canal por canción",
  assert.match(engineUI,/key\.textContent=vm\.song\.tono/);
 });
 test("módulos y MIDI disponen de controles de entrada sin editar JSON directamente",()=>{
- for(const id of ["moduleGrid","leadText","midiMatrix","actionType","actionTarget","bindingsTable","catalogPaste","catalogImport","catalogFileBtn"]){
+ for(const id of ["moduleGrid","leadText","songCC0","songPC","midiModuleEdit","midiDraftCC","midiDraftValue","midiLearn","catalogPaste","catalogImport","catalogFileBtn"]){
   assert.ok(ids.has(id),id);
  }
  assert.doesNotMatch(page,/textarea[^>]+id="actions"/);

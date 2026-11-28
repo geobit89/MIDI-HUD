@@ -436,10 +436,10 @@ import {createEngine,normalizeLibrary} from "./core/engine-v1.mjs?v=20261128-ico
 import {resolveLiveSelection,prepareLiveLibrary} from "./core/live-selection-v34.mjs?v=20261128-library2";
 import {installLibraryPicker} from "./live/library-picker-v34.mjs?v=20261128-library2";
 import {receiveLibraryTransfer} from "./core/library-transfer-v34.mjs?v=20261127-drive7";
-import {installCloudSync} from "./core/sync-ui.mjs?v=20261127-return8";
+import {installCloudSync} from "./core/sync-ui.mjs?v=20261128-editor13g";
 import {readOAuthSettingsReturn} from "./core/persistent-drive-auth.mjs?v=20261127-return8";
 import {renderLiveModules} from "./live/modules-v34.mjs?v=20261128-icons13d";
-import {readLibrarySource} from "./core/library-storage.mjs?v=20261127-drive7";
+import {readLibrarySource,stripLegacyMidiBindings} from "./core/library-storage.mjs?v=20261128-editor13g";
 import {installHome} from "./live/home-qa.mjs?v=20261128-ble10";
 import {readSettings,saveSettings} from "./core/settings-v1.mjs";
 import {installMidiDevices} from "./live/midi-devices.mjs?v=20261128-ble10";
@@ -490,11 +490,11 @@ const openHome=installHome({
 });
 let loadedRaw;
 function applyLiveLibrary(next){
- try{engine.updateLibrary(prepareLiveLibrary(next));}
+ try{engine.updateLibrary(stripLegacyMidiBindings(prepareLiveLibrary(next)));}
  catch(error){
   if(!safeToRefresh())throw error;
   // Rebuild when the new library lacks the selection from HOME or the demo.
-  const updated=prepareLiveLibrary(next),selection=resolveLiveSelection(updated,localStorage);
+  const updated=stripLegacyMidiBindings(prepareLiveLibrary(next)),selection=resolveLiveSelection(updated,localStorage);
   const midiChannel=engine.getState().midiChannel||readSettings(localStorage).midiChannel;
   const replacement=createEngine(updated,{midiChannel,...selection});
   unsubscribeEngine?.();engine=replacement;initialSelection=selection;subscribeEngine();
@@ -645,7 +645,7 @@ function render(){
    if(transferred.applied){data=transferred.library;usingSavedLibrary=true;}
    try{window.history.replaceState(null,'',window.location.pathname+window.location.search);}catch{}
   }
-  cloud=installCloudSync({host:dialog.querySelector('#hud-sync-root'),mode:'live',inline:true,
+  cloud=installCloudSync({host:dialog.querySelector('#hud-sync-root'),mode:'live',inline:true,prepareLibrary:stripLegacyMidiBindings,
    canApply:safeToRefresh,
     getOAuthReturnView:()=>dialog.open?(returnToHome?'home':'live'):null,
    hasPendingLiveLibrary:()=>readLibrarySource(localStorage)!==loadedRaw,
@@ -662,7 +662,7 @@ function render(){
   // A download may finish while the bundled example is being fetched.
   const latestRaw=readLibrarySource(localStorage);
   if(latestRaw&&latestRaw!==loadedRaw){data=normalizeLibrary(JSON.parse(latestRaw));loadedRaw=latestRaw;usingSavedLibrary=true;}
-  data=prepareLiveLibrary(data);
+  data=stripLegacyMidiBindings(prepareLiveLibrary(data));
   initialSelection=resolveLiveSelection(data,localStorage,window.location.search);
   engine=createEngine(data,{midiChannel:SETTINGS.midiChannel,...initialSelection});
   library=engine.getLibrary();prepare();

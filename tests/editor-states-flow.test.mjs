@@ -225,15 +225,7 @@ test('cambiar de repertorio conserva el borrador sin publicarlo',()=>{
  assert.equal(t.snapshot().hasDraft,true);
  assert.equal(t.writes.filter(k=>k===storageAPI.LIBRARY_KEY).length,0);
 });
-test('CC y valor vacíos no se convierten en cero ni crean asignaciones',()=>{
- for(const field of ['midiCC','midiValue']){
-  const t=setup({tab:'midi'}),before=t.snapshot().working.bindings;
-  t.elements.get(field).value='';t.elements.get('actionAdd').onclick();
-  assert.deepEqual(t.snapshot().working.bindings,before);
-  assert.equal(t.snapshot().hasDraft,false);assert.equal(t.writes.filter(k=>k===storageAPI.LIBRARY_KEY).length,0);
-  assert.match(t.elements.get('editorNotice').textContent,/CC y valor/);
- }
-});
+
 test('fallar al almacenar una importación mantiene la biblioteca activa y guardada',async()=>{
  const t=setup(),before=t.snapshot(),stored=t.storage.getItem(storageAPI.LIBRARY_KEY);
  const incoming=structuredClone(before.committed);incoming.songs[0].title='IMPORTADA';
@@ -293,21 +285,19 @@ test('recorrido completo: Canción, Estados, Lead sheet y MIDI conservan los gua
  t.elements.get('leadText').value='A - Intro\n| Do | Sol |';t.elements.get('leadText').oninput();
  
  t.context.api.updateTab('midi');
- const selectMessage=(cc,value)=>{
-  t.elements.get('midiCC').value=String(cc);t.elements.get('midiCC').onchange();
-  t.elements.get('midiValue').value=String(value);t.elements.get('midiValue').onchange();
- };
- selectMessage(100,64);t.elements.get('actionTarget').value=verse;t.elements.get('actionAdd').onclick();
- selectMessage(101,0);t.elements.get('actionType').value='SELECT_SONG';t.elements.get('actionType').onchange();
- t.elements.get('actionTarget').value=t.songId;t.elements.get('actionAdd').onclick();
+ t.elements.get('midiModuleEdit').onclick();
+ t.elements.get('midiDraftCC').value='100';t.elements.get('midiDraftCC').listeners.blur();
+ t.elements.get('midiDraftValue').value='64';t.elements.get('midiDraftValue').listeners.blur();
+ t.elements.get('midiModuleX').onclick();
+ t.elements.get('songCC0').value='3';t.elements.get('songCC0').listeners.input();t.elements.get('songPC').value='7';t.elements.get('songPC').listeners.input();
  assert.equal(t.writes.filter(k=>!k.startsWith("midiHud")).length,0);
  await t.elements.get('saveAll').onclick();
  const saved=JSON.parse(t.storage.getItem(storageAPI.LIBRARY_KEY)),song=saved.songs.find(s=>s.id===t.songId);
  assert.equal(song.title,'Canción de prueba');assert.equal(song.tono,'Dm');assert.equal(song.tempoBpm,70);assert.equal(song.bank,'C1');
  assert.equal(song.initialStateId,verse);assert.equal(saved.states.find(st=>st.id===verse).gtPatch,'U01-2');
  assert.equal(song.chordNotation,'latino');assert.equal(song.leadSheet.sourceText,'A - Intro\n| Do | Sol |');
- assert.equal(song.midiBindings.find(b=>b.cc===100&&b.value===64).actions[0].stateId,verse);
- assert.equal(song.midiBindings.find(b=>b.cc===101&&b.value===0).actions[0].songId,t.songId);
+ assert.equal(song.displaySlots.find(s=>s.name==='Verso').midiValue,64);
+ assert.deepEqual(song.midiAddress,{cc0:3,pc:7});assert.deepEqual(song.midiBindings,[]);
  assert.equal(engine.createEngine(saved,{songId:t.songId,repertoireId:'worship'}).dispatch({type:'MIDI_CC',cc:100,value:64,channel:1}).view.state.id,verse);
  assert.equal(t.writes.filter(k=>!k.startsWith("midiHud")).length,2);assert.equal(t.snapshot().hasDraft,false);
 });
@@ -341,17 +331,7 @@ test('un Lead Sheet inválido no reemplaza al anterior; convertir y guardar cons
  const song=JSON.parse(t.storage.getItem(storageAPI.LIBRARY_KEY)).songs.find(s=>s.id===t.songId);
  assert.equal(song.leadSheet.sourceText,'A - Intro\n| C | G/B | Am7 |');assert.equal(song.chordNotation,'americano');
 });
-test('CC0 está reservado y los campos vacíos de la matriz muestran error',async()=>{
- const t=setup({tab:'midi'});
- t.elements.get('midiCC').value='0';t.elements.get('midiValue').value='0';t.elements.get('actionAdd').onclick();
- await t.elements.get('saveAll').onclick();
- assert.ok(!t.snapshot().working.songs.find(s=>s.id===t.songId).midiBindings.some(b=>b.cc===0&&b.value===0));
- t.elements.get('matrixStart').value='';t.elements.get('matrixStart').onchange();
- assert.equal(t.elements.get('midiMatrix').children.length,1);
- assert.match(t.elements.get('midiMatrix').children[0].textContent,/CC inicial/);
- t.elements.get('matrixStart').value='20';t.elements.get('matrixValue').value='';t.elements.get('matrixValue').onchange();
- assert.match(t.elements.get('midiMatrix').children[0].textContent,/valor fuera de rango/);
-});
+
 test('importación, exportación y Deshacer conservan las bibliotecas completas y sus iniciales',async()=>{
  const t=setup(),original=t.snapshot().committed,incoming=structuredClone(original);
  incoming.songs[0].title='Importada';incoming.songs[0].initialStateId='q-solo';incoming.states[3].gtPatch='P50-5';
@@ -555,20 +535,15 @@ test('Morph, Wah y Whammy se configuran una vez y responden encima de Intro sin 
  assert.deepEqual(t.currentSong().stateIds,[intro,coro]);assert.equal(t.currentSong().initialStateId,intro);
  assert.equal(t.writes.filter(k=>k===storageAPI.LIBRARY_KEY).length,0);await t.elements.get('saveAll').onclick();
  t.context.api.updateTab('midi');
- const assign=(cc,value,type,target)=>{
-  t.elements.get('midiCC').value=String(cc);t.elements.get('midiCC').onchange();
-  t.elements.get('midiValue').value=String(value);t.elements.get('midiValue').onchange();
-  t.elements.get('actionType').value=type;t.elements.get('actionType').onchange();
-  t.elements.get('actionTarget').value=target;t.elements.get('actionAdd').onclick();
- };
- assign(100,127,'ACTIVATE_STATE',intro);assign(101,127,'ACTIVATE_STATE',coro);
+ // Historical multi-action behavior is tested through the engine/model, not a second editor UI.
+ const legacy=t.snapshot().working;
+ const assign=(cc,value,actions)=>model.setBindingActions(legacy,cc,value,actions,t.songId);
+ assign(100,127,[{type:'ACTIVATE_STATE',stateId:intro}]);assign(101,127,[{type:'ACTIVATE_STATE',stateId:coro}]);
  for(const [i,item] of expressions.entries()){
-  const target=JSON.stringify([t.songId,item.index]);
-  assign(110+i,127,'MODULE_ON',target);assign(110+i,0,'MODULE_OFF',target);
-  assert.ok(t.elements.get('actionTarget').options.some(option=>option.textContent==='Prueba · '+item.name));
+  assign(110+i,127,model.moduleActivationActions(legacy,t.songId,item.index,true));assign(110+i,0,model.moduleActivationActions(legacy,t.songId,item.index,false));
  }
- await t.elements.get('saveAll').onclick();
- const saved=JSON.parse(t.storage.getItem(storageAPI.LIBRARY_KEY)),hud=engine.createEngine(saved,{repertoireId:"worship",songId:t.songId});
+ const savedLegacy=legacy;
+ const saved=savedLegacy,hud=engine.createEngine(saved,{repertoireId:"worship",songId:t.songId});
  const send=(cc,value=127)=>hud.dispatch({type:'MIDI_CC',channel:1,cc,value});
  send(100);
  assert.ok(hud.getViewModel().state.indicators.every(ind=>!ind.active));
@@ -690,18 +665,28 @@ test("MIDI Learn: filtra CC por módulo y guarda el borrador sin Aplicar",async(
  await t.context.api.save();assert.equal(t.snapshot().committed.songs.find(s=>s.id===t.songId).displaySlots[0].midiValue,4);
 });
 
-test('legacy MIDI interface is removed and historical multi-action bindings survive modern editor save',async()=>{
+test('legacy MIDI interface and assignments are removed by modern editor save',async()=>{
  const html=readFileSync(new URL('../editor/v3.html',import.meta.url),'utf8');
  assert.doesNotMatch(html,/id="midiAdvancedOpen"|id="midiAdvancedDialog"|Rompecabezas MIDI|Matriz del Chocolate/);
- assert.match(html,/<div id="legacyMidiCompatibility" hidden inert aria-hidden="true">/);
+ assert.doesNotMatch(html,/id="legacyMidiCompatibility"|id="midiMatrix"|id="actionAdd"|id="moduleMidiValue"|id="moduleExpressionCC"/);
  const t=setup({tab:'midi',prepare(db,song,initial){
   model.setBindingActions(db,100,127,[{type:'ACTIVATE_STATE',stateId:initial.id},{type:'SELECT_SONG',songId:song.id}],song.id);
  }});
- const previous=t.currentSong().midiBindings;
+ assert.ok(t.currentSong().midiBindings.length>0);
  t.elements.get('presetBankDisplay').click();t.elements.get('songCC0').value='4';t.elements.get('songCC0').listeners.input();
  t.elements.get('songPC').value='7';t.elements.get('songPC').listeners.input();
  await t.context.api.save();
  const saved=JSON.parse(t.storage.getItem(storageAPI.LIBRARY_KEY)).songs.find(s=>s.id===t.songId);
- assert.deepEqual(saved.midiBindings,previous);
+ assert.deepEqual(saved.midiBindings,[]);
  assert.deepEqual(saved.midiAddress,{cc0:4,pc:7});
+});
+
+test('official MIDI cleanup is idempotent and preserves slots, preset, lead sheets and source backup',()=>{
+ const t=setup({tab:'midi',prepare(db,song,initial){song.midiAddress={cc0:2,pc:5};song.displaySlots[0].midiCC=80;song.displaySlots[0].midiValue=7;model.setBindingActions(db,100,127,[{type:'ACTIVATE_STATE',stateId:initial.id}],song.id);}});
+ const before=t.snapshot().working,clean=storageAPI.stripLegacyMidiBindings(before);
+ assert.ok(before.bindings.length);assert.deepEqual(clean.bindings,[]);assert.ok(clean.songs.every(s=>!s.midiBindings?.length));
+ const a=before.songs.find(s=>s.id===t.songId),b=clean.songs.find(s=>s.id===t.songId);
+ assert.deepEqual(b.displaySlots,a.displaySlots);assert.deepEqual(b.midiAddress,a.midiAddress);assert.deepEqual(b.leadSheets,a.leadSheets);assert.deepEqual(clean.states,before.states);
+ assert.deepEqual(storageAPI.stripLegacyMidiBindings(clean),clean);assert.equal(engine.validateLibrary(clean),true);
+ const hud=engine.createEngine(clean,{songId:t.songId,repertoireId:'worship'});assert.equal(hud.dispatch({type:'MIDI_CC',cc:100,value:127,channel:1}).matched,false);
 });

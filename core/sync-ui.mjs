@@ -1,5 +1,5 @@
 import {appStorage as localStorage,appSessionStorage as sessionStorage,IS_TEST_ENVIRONMENT} from "./environment.mjs?v=20261127-drive4";
-import {DriveHistory,createSyncController,lastSuccessfulSync} from './drive-sync.mjs?v=20261127-drive4';
+import {DriveHistory,createSyncController,lastSuccessfulSync} from './drive-sync.mjs?v=20261128-editor13g';
 import {GoogleDriveAuth,loadGoogleIdentity} from './google-drive-auth.mjs?v=20261018-autosync1';
 import {readLibrarySource} from './library-storage.mjs';
 import {PersistentDriveAuth} from './persistent-drive-auth.mjs?v=20261127-return8';
@@ -34,7 +34,7 @@ function chooseConflict(info){
 }
 /** Copia local siempre utilizable. En LIVE solo se aplican cambios por elección
  * explícita o antes de crear el motor, nunca durante una interpretación. */
-export function installCloudSync({host,storage=localStorage,getLocal=()=>{const raw=readLibrarySource(storage);return raw?JSON.parse(raw):null;},canApply=()=>true,onApplied=()=>{},mode='editor',inline=false,hasPendingLiveLibrary=()=>false,getOAuthReturnView=()=>null}={}){
+export function installCloudSync({host,storage=localStorage,getLocal=()=>{const raw=readLibrarySource(storage);return raw?JSON.parse(raw):null;},canApply=()=>true,onApplied=()=>{},mode='editor',inline=false,hasPendingLiveLibrary=()=>false,getOAuthReturnView=()=>null,prepareLibrary=library=>library}={}){
  installStyle();
  const autoKey='midiHudAutoSync';
  let auto=IS_TEST_ENVIRONMENT||storage.getItem(autoKey)!=='off';
@@ -56,7 +56,7 @@ export function installCloudSync({host,storage=localStorage,getLocal=()=>{const 
   launch.title=next.message;refresh();
  };
  const history=new DriveHistory(request=>auth.request(request));
- const controller=createSyncController({storage,history,getLocal,canApply:options=>mode==='live'||canApply(options),onApplied:(library,options)=>{if(mode!=='live')onApplied(library);},onStatus:status,resolveConflict:chooseConflict,authoritative:IS_TEST_ENVIRONMENT,confirmSeed:()=>window.confirm('Drive todavía no contiene una biblioteca. ¿Publicar la biblioteca confirmada de este dispositivo como biblioteca inicial compartida?')});
+ const controller=createSyncController({storage,history,getLocal,prepareLibrary,canApply:options=>mode==='live'||canApply(options),onApplied:(library,options)=>{if(mode!=='live')onApplied(library);},onStatus:status,resolveConflict:chooseConflict,authoritative:IS_TEST_ENVIRONMENT,confirmSeed:()=>window.confirm('Drive todavía no contiene una biblioteca. ¿Publicar la biblioteca confirmada de este dispositivo como biblioteca inicial compartida?')});
  const refresh=()=>{
   if(!panel||(!inline&&!panel.open))return;
   panel.querySelector('[data-status]').textContent=last.message;
@@ -105,7 +105,7 @@ export function installCloudSync({host,storage=localStorage,getLocal=()=>{const 
    busy=true;refresh();
    try{
     const previous=getLocal(),origin=JSON.stringify(previous);
-    const library=await read();
+    const library=prepareLibrary(await read());
     if(!node.open)return;
     const names=library.repertoires.map(rep=>rep.name).join(', ');
     if(!window.confirm('¿Recuperar la versión de '+source+' con '+names+'? La biblioteca actual se conservará como copia anterior.'))return;

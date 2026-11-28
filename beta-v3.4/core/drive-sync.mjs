@@ -105,10 +105,11 @@ export function commonAncestor(graph,a,b){
  const first=ancestors(graph,a),pending=[b],seen=new Set();
  while(pending.length){const id=pending.shift();if(seen.has(id))continue;seen.add(id);if(first.has(id))return id;pending.push(...(graph.get(id)?.parents||[]));}return null;
 }
-export function createSyncController({storage,history,getLocal=()=>{const raw=readLibrarySource(storage);return raw?checkedLibrary(JSON.parse(raw)):null;},canApply=()=>true,onApplied=()=>{},onStatus=()=>{},resolveConflict=async()=>null,authoritative=false,confirmSeed=async()=>false,id=newId,now=()=>new Date().toISOString()}){
+export function createSyncController({storage,history,getLocal=()=>{const raw=readLibrarySource(storage);return raw?checkedLibrary(JSON.parse(raw)):null;},canApply=()=>true,onApplied=()=>{},onStatus=()=>{},resolveConflict=async()=>null,authoritative=false,confirmSeed=async()=>false,prepareLibrary=library=>library,id=newId,now=()=>new Date().toISOString()}){
  let running=null,account=null;
  const status=(state,message)=>onStatus({state,message});
  async function merge(base,local,remote,context){
+  base=prepareLibrary(base);local=prepareLibrary(local);remote=prepareLibrary(remote);
   let result=mergeLibraries(base,local,remote);
   if(result.conflicts.length){
    // Antes de abrir ninguna elección, conservar ambas bibliotecas completas.
@@ -163,6 +164,7 @@ export function createSyncController({storage,history,getLocal=()=>{const raw=re
    }else merged=null;
   }else merged=captured&&remote?await merge(base,captured,remote,{kind:'local'}):clone(captured||remote);
   if(!merged){if(!captured&&!remote)status('synced','Cuenta conectada. Guarda tu primer repertorio para sincronizarlo.');return {empty:!captured&&!remote,conflict:!!(captured||remote)};}
+  merged=prepareLibrary(merged);checkedLibrary(merged);
   const stillCurrent=()=>sameLibrary(getLocal(),captured)&&canApply(options);
   if(!stillCurrent()){status('pending','Hay cambios nuevos en este dispositivo. Se sincronizarán después de guardar.');return {pending:true};}
   const needsUpload=!remote||heads.length>1||!sameLibrary(remote,merged);
