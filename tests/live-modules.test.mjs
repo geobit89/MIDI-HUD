@@ -76,7 +76,7 @@ test('capa activa y estado exclusivo mantienen el color; Tap es neutral y el con
  assert.equal(clean.style['--module-bg'],'#075eff');
  assert.equal(clean.style['--module-fg'],'#fff');
  assert.equal(effect.style['--module-fg'],'#000');
- assert.equal(tap.style['--module-bg'],'#b8bdc3');
+ assert.equal(tap.style['--module-bg'],'#ff071b');assert.equal(tap.dataset.activity,'inactive');assert.equal(tap.style['--module-muted-bg'],'#542a2e');
  assert.equal(tap.attributes['aria-pressed'],undefined);
  assert.equal(expression.querySelector('.value').textContent,'50%');
  vm.state.indicators[0].active=false;
@@ -111,5 +111,9 @@ test('consulted song mutes every module and hides operational expression values'
  assert.equal(tiles[1].querySelector('.value').hidden,true);
  vm.active.songId=vm.song.id;vm.isPreview=false;renderLiveModules(grid,vm);
  assert.equal(tiles[0].dataset.activity,'active');assert.equal(tiles[1].querySelector('.value').textContent,'50%');
- assert.equal(tiles[2].dataset.activity,undefined);
+ assert.equal(tiles[2].dataset.activity,'inactive');
+});
+
+test('explicit action remains attenuated even when linked legacy indicator is active',()=>{
+ const grid=new Element(document),vm=view();vm.song.displaySlots=[{name:'Reset',kind:'control',stateMode:'action',color:'#075eff'}];vm.state.indicators=[{displayIndex:0,active:true}];renderLiveModules(grid,vm);const tile=grid.querySelectorAll()[0];assert.equal(tile.dataset.momentary,'true');assert.equal(tile.dataset.activity,'inactive');assert.equal(tile.style['--module-muted-bg'],'#2a3954');assert.equal(tile.attributes['aria-pressed'],undefined);
 });

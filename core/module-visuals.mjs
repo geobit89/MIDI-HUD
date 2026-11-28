@@ -66,6 +66,11 @@ export function resolveModuleVisual(slot,index){
  return {color,icon,glyph:MODULE_ICONS.find(x=>x.id===icon)?.glyph??"",
    light:color,dark:adjust(color,.48),meter:lighten(color),active:moduleActivityColor(color),inactive:moduleActivityColor(color,true)};
 }
+/** Explicit action category, plus compatibility for existing Tap Tempo modules. */
+export function isActionModule(slot){
+ return !!slot&&slot.kind!=='expression'&&(slot.stateMode==='action'||slot.action!==false&&
+  (slot.action==='tap'||slot.action==='momentary'||/^tap[\s_-]+tempo$/i.test(String(slot.name||'').trim())));
+}
 export function normalizeSlot(slot,index){
  const style=resolveModuleVisual(slot,index);
  return {...slot,name:typeof slot?.name==="string"?slot.name:"—",

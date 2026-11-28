@@ -1,12 +1,12 @@
 import {beatCount,normalizeMeter} from "./meter.mjs";
-import {validateModuleMidi,midiCCFor,expressionRange} from "./module-midi.mjs";
+import {validateModuleMidi,midiCCFor,expressionRange} from "./module-midi.mjs?v=20261128-action13";
 import {createClockTracker} from './midi-clock.mjs';
 /**
  * MIDI HUD - Motor de visualizacion v1.0 (MIDI 1.0).
  * Sin DOM, audio, temporizadores, redes ni envio MIDI.
  * Los datos de cancion no contienen el canal de recepcion: es un ajuste global.
  */
-import {validModuleColor,validModuleIcon} from "./module-visuals.mjs";
+import {validModuleColor,validModuleIcon,isActionModule} from "./module-visuals.mjs?v=20261128-action13";
 import {resolveLeadSheet} from './lead-sheet-variants.mjs';
 export const ENGINE_VERSION = "1.0.0-beta.1";
 export const SCHEMA_VERSION = "2.0.0";
@@ -429,7 +429,10 @@ export function createEngine(source, {midiChannel=1,repertoireId=null,songId=nul
         }else{
           const index=slots.findIndex(slot=>slot.kind!=="expression"&&midiCCFor(slot)===event.cc&&slot.midiValue!=null&&(slot.midiValue===event.value||slot.stateMode==="effect"&&slot.midiMode==="onoff"&&slot.midiOffValue===event.value));
           const slot=slots[index];
-          if(slot?.stateMode==="effect"&&slot.indicatorId){
+          if(isActionModule(slot)){
+            // Recognize the external action, without simulating it or latching a musical state.
+            matched=true;
+          }else if(slot?.stateMode==="effect"&&slot.indicatorId){
             const current=states.get(next.activeStateId)?.indicators?.find(i=>i.id===slot.indicatorId)?.active||false;
             next.indicatorOverrides[slot.indicatorId]=slot.midiMode==="onoff"?event.value===slot.midiValue:!(next.indicatorOverrides[slot.indicatorId]??current);matched=true;
           }else if(slot){

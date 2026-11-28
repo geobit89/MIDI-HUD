@@ -1,5 +1,5 @@
 import {expressionPercent} from "../core/module-midi.mjs";
-import {normalizeSlot,resolveModuleVisual} from '../core/module-visuals.mjs?v=20261016-overlays1';
+import {normalizeSlot,resolveModuleVisual,isActionModule} from '../core/module-visuals.mjs?v=20261128-action13';
 import {moduleRows} from '../core/layout-v3.4.mjs';
 
 const rendered=new WeakMap(),fitters=new WeakMap();
@@ -34,7 +34,6 @@ function observeModules(grid){
  fitters.set(grid,{schedule,disconnect:()=>observer?.disconnect()});schedule();
  grid.ownerDocument.fonts?.ready?.then(schedule).catch(()=>{});
 }
-const neutral='#b8bdc3';
 
 function paint(color, muted){
  const rgb=color.slice(1).match(/../g).map(channel=>parseInt(channel,16));
@@ -58,9 +57,9 @@ function tileFor(doc,source,index){
  const cfg=normalizeSlot(source,index),visual=resolveModuleVisual(cfg,index);
  const expression=cfg.kind==='expression';
  const tile=node(doc,'div',expression?'expression adaptive-expression':'switch');
- const momentary=!expression&&(cfg.action==='tap'||cfg.action==='momentary'||/^tap[\s_-]+tempo$/i.test(cfg.name.trim()));
+ const momentary=isActionModule(cfg);
  for(const [key,value] of Object.entries({light:visual.light,dark:visual.dark,fill:'0%',edge:visual.light}))tile.style.setProperty('--'+key,value);
- const on=paint(momentary?neutral:visual.color,false),off=paint(visual.color,true);
+ const on=paint(visual.color,false),off=paint(visual.color,true);
  tile.style.setProperty('--module-bg',on.background);
  tile.style.setProperty('--module-fg',on.foreground);
  tile.style.setProperty('--module-muted-bg',off.background);
@@ -135,7 +134,7 @@ export function renderLiveModules(grid,vm){
   const readout=tile.querySelector('.value'),meter=tile.querySelector('.exmeter');
   if(readout&&meter){const known=Number.isInteger(value),next=known?expressionPercent(slot,value)+'%':'';const changed=readout.hidden===known||readout.textContent!==next;readout.hidden=!known;meter.hidden=!known;if(known){readout.textContent=next;tile.style.setProperty('--fill',next);}else readout.textContent='';if(changed)fitters.get(grid)?.schedule();}
   if(consultingOther){tile.dataset.activity='inactive';tile.setAttribute('aria-pressed','false');tile.dataset.consulted='false';continue;}
-  if(tile.dataset.momentary){delete tile.dataset.activity;tile.removeAttribute?.('aria-pressed');continue;}
+  if(tile.dataset.momentary){tile.dataset.activity='inactive';tile.dataset.consulted='false';tile.removeAttribute?.('aria-pressed');continue;}
   const indicators=vm.state.indicators.filter(ind=>ind.displayIndex===i);
   const lit=indicators.some(ind=>ind.active);
   const selected=vm.state.displayIndex===i;

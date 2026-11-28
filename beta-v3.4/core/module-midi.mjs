@@ -1,6 +1,6 @@
 const valid=(v,a=0,b=127)=>Number.isInteger(v)&&v>=a&&v<=b;
 const check=(ok,message)=>{if(!ok)throw Error("MIDI HUD: "+message);};
-export function midiCCFor(slot){return slot.kind==="expression"?slot.expressionCC:slot.midiCC??(slot.stateMode==="effect"?81:80);}
+export function midiCCFor(slot){return slot.kind==="expression"?slot.expressionCC:slot.midiCC??(slot.stateMode==="action"?null:slot.stateMode==="effect"?81:80);}
 export function expressionRange(slot){return {min:slot.expressionMin??0,max:slot.expressionMax??127};}
 export function midiModuleText(slot){
  const cc=midiCCFor(slot);
@@ -21,6 +21,7 @@ export function validateModuleMidi(slots=[]){
  for(const slot of slots){
   if(slot.kind==="expression")continue;
   const cc=midiCCFor(slot);
+  if(slot.stateMode==="action"&&cc==null&&slot.midiValue==null)continue;
   check(valid(cc,1,127)&&![7,11,91].includes(cc),"CC de módulo reservado o inválido");
   check(slot.midiMode==null||["toggle","onoff"].includes(slot.midiMode),"modo MIDI inválido");
   if(slot.midiValue==null)continue;

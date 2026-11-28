@@ -79,3 +79,11 @@ test('convertir una expresión en estado musical conserva MIDI y evita una segun
  assert.equal(view.state.id,base);assert.ok(view.state.indicators.every(ind=>ind.displayIndex===null));
  assert.equal(validateLibrary(db),true);assert.ok(hud);
 });
+
+test('action is a fourth module type, creates no state or indicator and accepts assigned MIDI without latching',()=>{
+ const {db,songId,song}=fixture(),count=song.stateIds.length;
+ const {index,stateId}=addConfiguredModule(db,songId,'action');assert.equal(stateId,null);assert.equal(song.stateIds.length,count);assert.equal(moduleActivation(db,songId,index),null);assert.equal(song.displaySlots[index].stateMode,'action');assert.equal(validateLibrary(db),true);
+ Object.assign(song.displaySlots[index],{name:'Tap Tempo',midiCC:99,midiValue:127});
+ setBindingActions(db,100,127,[{type:'SELECT_SONG',songId}]);const hud=createEngine(db);hud.dispatch({type:'MIDI_CC',channel:1,cc:100,value:127});const before=hud.getState();const result=hud.dispatch({type:'MIDI_CC',channel:1,cc:99,value:127});assert.equal(result.matched,true);assert.equal(result.changed,false);assert.deepEqual(hud.getState(),before);
+ const old=addConfiguredModule(db,songId,'control');const id=old.stateId;setModulePurpose(db,songId,old.index,'action');assert.ok(db.states.find(st=>st.id===id));assert.equal(db.states.find(st=>st.id===id).displayIndex,null);assert.equal(validateLibrary(db),true);
+});

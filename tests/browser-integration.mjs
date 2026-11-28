@@ -166,7 +166,8 @@ try{
   assert.equal(await second.locator('.tile-symbol').count(),0);
  }
  await page.locator('#moduleAddOpen').click();
- assert.equal(await page.locator('#moduleAddDialog .type-icon svg').count(),3);
+ assert.equal(await page.locator('#moduleAddDialog .type-icon svg').count(),4);
+ assert.equal(await page.locator('#moduleActionAdd').isVisible(),true);
  await page.screenshot({path:'build/browser/states-add-dialog.png',fullPage:true});
  await page.locator('#moduleEffectAdd').click();
  assert.equal(await page.locator('#moduleSettingsDialog').isVisible(),true);
