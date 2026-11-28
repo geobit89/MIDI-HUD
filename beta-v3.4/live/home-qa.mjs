@@ -95,9 +95,9 @@ export function installHome({settings, editor, syncRoot}) {
     }
     showConnections();
   }
-  function openSettings(section='menu') { home.close(); settings(section); }
-  indicator('bluetooth', 'Bluetooth', () => openSettings('devices'));
-  if (desktop) indicator('usb', 'USB', () => openSettings('devices'));
+  function openSettings(section='menu',transport) { home.close(); settings(section,transport); }
+  indicator('bluetooth', 'Bluetooth', () => openSettings('devices','bluetooth'));
+  if (desktop) indicator('usb', 'USB', () => openSettings('devices','usb'));
   indicator('drive', 'Drive', () => openSettings('account'));
   function updateDrive() {
     const state = syncRoot.querySelector('[data-sync-state]')?.dataset.syncState;

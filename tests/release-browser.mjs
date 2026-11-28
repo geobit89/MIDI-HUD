@@ -66,6 +66,33 @@ try{
  assert.equal(await startup.locator('#hud-startup').isVisible(),false);
  assert.equal(await startup.locator('.screen').isVisible(),true);
 }finally{await startupContext.close();}
+
+// A desktop browser exposing BOTH APIs must be able to explicitly choose BLE.
+// Isolated fake GATT verifies routing; it does not certify physical hardware.
+const transportContext=await browser.newContext({viewport:{width:390,height:844},userAgent:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0.0.0'});
+try{
+ const p=await transportContext.newPage();await p.route('https://**',r=>r.abort());
+ await p.addInitScript(()=>{
+  const characteristic=new EventTarget();characteristic.startNotifications=async()=>characteristic;
+  const device=new EventTarget();device.id='ble-fixture';device.name='Chocolate BLE';device.gatt={connected:false,async connect(){this.connected=true;return {getPrimaryService:async()=>({getCharacteristic:async()=>characteristic})}},disconnect(){this.connected=false;}};
+  window.transportSearches=0;
+  Object.defineProperty(navigator,'bluetooth',{configurable:true,value:{requestDevice:async()=>{window.transportSearches++;return device}}});
+  Object.defineProperty(navigator,'requestMIDIAccess',{configurable:true,value:async()=>({inputs:new Map()})});
+ });
+ await p.goto(base+'v03.html');await p.waitForFunction(()=>!!window.MIDIHUD_LIVE);
+ await p.locator('.topbar .settings').click();await p.locator('[data-settings-section="devices"]').click();
+ assert.equal(await p.locator('#hud-midi-usb').getAttribute('aria-pressed'),'true');
+ await p.locator('#hud-midi-bluetooth').click();
+ assert.equal(await p.locator('#hud-midi-bluetooth').getAttribute('aria-pressed'),'true');
+ await p.locator('#hud-midi-btn').click();await p.waitForFunction(()=>document.querySelector('#hud-midi-status').textContent.includes('Chocolate BLE'));
+ assert.equal(await p.evaluate(()=>window.transportSearches),1);
+ await p.locator('#hud-midi-usb').click();
+ assert.ok((await p.locator('#hud-midi-status').textContent()).includes('Chocolate BLE'));
+ await p.locator('#hud-midi-disconnect').click();
+ await p.locator('#hud-midi-btn').click();await p.waitForFunction(()=>document.querySelector('#hud-midi-status').textContent.includes('No hay dispositivos'));
+ assert.equal(await p.evaluate(()=>window.transportSearches),1);
+}finally{await transportContext.close();}
+
  // Dedicated local fixture: never touches real Drive or a user's library.
  const zeroContext=await browser.newContext({viewport:{width:390,height:844}});
  try{
@@ -159,7 +186,7 @@ try{
    });
    assert.deepEqual(geometry,{icons:true,rows:true,fits:true},JSON.stringify({width,height,id,geometry}));
    if(id==='library')assert.ok(await settings.getByRole('radio',{name:/cancion/}).count()>0);
-   if(id==='devices'){assert.ok(await settings.locator('#hud-midi-btn').isVisible());assert.equal(await settings.locator('.hud-channel-grid input').count(),16);}
+   if(id==='devices'){assert.ok(await settings.locator('#hud-midi-btn').isVisible());assert.equal(await settings.locator('.hud-channel-grid input').count(),16);assert.ok(await settings.locator('#hud-midi-transport').isVisible());assert.ok(await settings.locator('#hud-midi-bluetooth').isDisabled());assert.equal(await settings.locator('#hud-midi-usb').getAttribute('aria-pressed'),'true');}
    await settings.locator('#hud-settings-back').click();
   }
  }
