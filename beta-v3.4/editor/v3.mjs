@@ -9,7 +9,7 @@ import {appStorage as localStorage,appSessionStorage as sessionStorage} from "..
 import {scanNotation} from "./chord-notation.mjs";
 import {prepareLeadSheetSave,convertLeadSheetDraft} from "./sheet-save.mjs?v=20261128-editor8e";
 import {LIBRARY_KEY,BACKUP_KEY,readLibrarySource,saveLibrary,replaceLibrary} from "../core/library-storage.mjs?v=20261127-drive7";
-import {normalizeLibrary,validateLibrary,REPERTOIRE_CONTEXT_ID,repertoireContext} from "../core/engine-v1.mjs?v=20261128-action13";
+import {normalizeLibrary,validateLibrary,REPERTOIRE_CONTEXT_ID,repertoireContext} from "../core/engine-v1.mjs?v=20261128-effects13a";
 import {resolveLiveSelection} from "../core/live-selection-v34.mjs?v=20261128-library2";
 import {installCloudSync} from "../core/sync-ui.mjs?v=20261127-drive7";
 import {MODULE_COLORS,MODULE_ICONS,normalizeSlot,resolveModuleVisual} from "../core/module-visuals.mjs?v=20261128-action13";
@@ -26,7 +26,7 @@ import {
  newStateWithModule,duplicateStateWithModule,assignStateModule,setInitialState,useModuleAsInitialState,ensureModuleState,
  addConfiguredModule,renameModule,setModulePurpose,modulePurpose,deleteSelectedModule,
  moduleActivation,setModuleActiveOnEntry,moduleActivationActions
-} from "./editor-model.mjs?v=20261128-action13";
+} from "./editor-model.mjs?v=20261128-effects13a";
 
 /**
  * Editor MIDI HUD v3
@@ -183,7 +183,7 @@ function createSelectedModuleState(){
 }
 function currentSlot(i=activeModule){return currentSong().displaySlots?.[i]||{};}
 function linkedState(i=activeModule){
- if(!Number.isInteger(i)||modulePurpose(working,activeSong,i)==='action')return null;
+ if(!Number.isInteger(i)||['effect','expression','action'].includes(modulePurpose(working,activeSong,i)))return null;
  return working.states.find(x=>x.songId===activeSong&&x.displayIndex===i)||null;
 }
 function notice(message,error=false){
@@ -590,6 +590,7 @@ function renderModules(){
   stateChoices.push([id,state.name+(state.displayIndex==null?' · Sin módulo':' · Módulo '+(state.displayIndex+1))]);
  }
  entries(stateSelect,stateChoices,linkedState()?.id||'');
+ stateSelect.disabled=!hasModule||['effect','expression','action'].includes(modulePurpose(working,activeSong,activeModule));
  renderModuleActivation();renderModuleDialog();
 }
 function paintEditorTile(tile,index){
@@ -1222,11 +1223,25 @@ function resetMidiFields(){
  setMidiNumber("midiDraftOff","midiOffDisplay",slot.midiOffValue??0);setMidiNumber("midiDraftMin","midiMinDisplay",min);setMidiNumber("midiDraftMax","midiMaxDisplay",max);
  refreshMidiDraft();
 }
+// Account for the visual viewport, including the native on-screen keyboard.
+function fitMidiDialog(){
+ const dialog=$("midiModuleDialog");if(!dialog.open)return;
+ const vv=window.visualViewport,h=vv?.height||innerHeight,w=vv?.width||innerWidth;
+ dialog.style.setProperty('--midi-vh',h+'px');dialog.style.setProperty('--midi-vw',w+'px');
+ dialog.style.setProperty('--midi-cx',((vv?.offsetLeft||0)+w/2)+'px');
+ dialog.style.setProperty('--midi-cy',((vv?.offsetTop||0)+h/2)+'px');
+ dialog.dataset.compact=String(h<560);
+ const active=document.activeElement;
+ if(active?.matches('input')&&dialog.contains(active))active.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+window.addEventListener('resize',fitMidiDialog);
+window.visualViewport?.addEventListener('resize',fitMidiDialog);
+window.visualViewport?.addEventListener('scroll',fitMidiDialog);
 function openMidiModule(){
  if(!Number.isInteger(activeModule)||!currentSong().displaySlots?.[activeModule])return;
  resetMidiFields();
  $("midiDialogError").hidden=true;$("midiLearnStatus").hidden=true;$("midiLearnChoice").hidden=true;
- $("midiModuleDialog").showModal();
+ $("midiModuleDialog").showModal();fitMidiDialog();
 }
 function stopMidiLearn(){
  ++learnToken;learnActive=false;learnPhase=0;learnOn=null;
@@ -1525,8 +1540,8 @@ function register(){
  $("moduleDeviceTag").oninput=()=>setSlotProperty("deviceTag",$("moduleDeviceTag").value);
  $("moduleKind").onchange=()=>{
   if(!Number.isInteger(activeModule))return;
-  activeState=setModulePurpose(working,activeSong,activeModule,$("moduleKind").value);
-  dirty();renderStates();renderSong();
+  try{activeState=setModulePurpose(working,activeSong,activeModule,$("moduleKind").value);dirty();renderStates();renderSong();}
+  catch(error){renderStates();notice(error.message,true);}
  };
  $("moduleLayout").onchange=()=>changeLayoutMode($("moduleLayout").value);
  $("moduleRowBreak").onchange=toggleLayoutBreak;

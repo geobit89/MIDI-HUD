@@ -4,7 +4,7 @@ import {migrateLeadSheets} from '../core/lead-sheet-variants.mjs';
  * MIDI HUD / Editor visual - operaciones puras sobre la biblioteca v2.
  * No altera hardware ni mezcla la configuracion de canal global con canciones.
  */
-import {normalizeLibrary,validateLibrary} from "../core/engine-v1.mjs?v=20261128-action13";
+import {normalizeLibrary,validateLibrary} from "../core/engine-v1.mjs?v=20261128-effects13a";
 import {normalizeSlot,isActionModule} from "../core/module-visuals.mjs?v=20261128-action13";
 import {midiCCFor} from "../core/module-midi.mjs?v=20261128-action13";
 
@@ -302,7 +302,11 @@ export function setModulePurpose(db,songId,index,purpose){
   if(song.stateIds.length>1)deleteState(db,state.id);
   else{state.displayIndex=null;state.name='Estado inicial';}
  }
- if(!used&&(purpose==='effect'||purpose==='expression'))ensureModuleActivation(db,songId,index);
+ if(purpose==='effect'||purpose==='expression'){
+  if(used)state.displayIndex=null;
+  ensureModuleActivation(db,songId,index);
+  return null;
+ }
  return used?state.id:null;
 }
 function freeControlModule(db,song,preferred=null,blankOnly=false){
@@ -338,6 +342,7 @@ export function assignStateModule(db,songId,stateId,index,{replace=false}={}){
  const song=locate(db.songs,songId,'canción'),state=locate(db.states,stateId,'estado');
  requireThat(state.songId===songId,'el estado no pertenece a la canción');
  requireThat(index===null||(Number.isInteger(index)&&index>=0&&index<(song.displaySlots||[]).length),'módulo inexistente');
+ requireThat(index===null||!['effect','expression','action'].includes(modulePurpose(db,songId,index)),'solo un módulo de estado puede vincularse a un estado musical');
  const occupant=index===null?null:db.states.find(st=>st.songId===songId&&st.displayIndex===index&&st.id!==stateId);
  requireThat(!occupant||replace,'el módulo ya tiene un estado asociado');
  if(occupant)occupant.displayIndex=null;

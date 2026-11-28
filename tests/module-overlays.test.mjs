@@ -87,3 +87,23 @@ test('action is a fourth module type, creates no state or indicator and accepts 
  setBindingActions(db,100,127,[{type:'SELECT_SONG',songId}]);const hud=createEngine(db);hud.dispatch({type:'MIDI_CC',channel:1,cc:100,value:127});const before=hud.getState();const result=hud.dispatch({type:'MIDI_CC',channel:1,cc:99,value:127});assert.equal(result.matched,true);assert.equal(result.changed,false);assert.deepEqual(hud.getState(),before);
  const old=addConfiguredModule(db,songId,'control');const id=old.stateId;setModulePurpose(db,songId,old.index,'action');assert.ok(db.states.find(st=>st.id===id));assert.equal(db.states.find(st=>st.id===id).displayIndex,null);assert.equal(validateLibrary(db),true);
 });
+
+test('effect MIDI and visual rehearsal never select the state formerly linked to its tile',()=>{
+ const {db,songId,song}=fixture(),first=addConfiguredModule(db,songId,'effect').index,second=addConfiguredModule(db,songId,'effect').index;
+ Object.assign(song.displaySlots[first],{midiCC:81,midiValue:14,midiMode:'toggle'});
+ Object.assign(song.displaySlots[second],{midiCC:81,midiValue:15,midiMode:'onoff',midiOffValue:16});
+ // Incomplete legacy slot plus stale exclusive state association.
+ const old=db.states.find(st=>st.id===song.stateIds[1]);old.displayIndex=first;delete song.displaySlots[first].indicatorId;
+ setBindingActions(db,100,127,[{type:'SELECT_SONG',songId}]);
+ const hud=createEngine(db);hud.dispatch({type:'MIDI_CC',channel:1,cc:100,value:127});
+ const base=hud.getState().activeStateId,send=value=>hud.dispatch({type:'MIDI_CC',channel:1,cc:81,value});
+ const lit=(v,i)=>v.state.indicators.some(ind=>ind.displayIndex===i&&ind.active);
+ let r=send(14);assert.equal(r.state.activeStateId,base);assert.equal(lit(r.view,first),true);
+ r=send(15);assert.equal(r.state.activeStateId,base);assert.equal(lit(r.view,first),true);assert.equal(lit(r.view,second),true);
+ r=send(14);assert.equal(lit(r.view,first),false);assert.equal(lit(r.view,second),true);
+ r=send(16);assert.equal(lit(r.view,second),false);
+ const before=hud.getState();r=hud.dispatch({type:'PREVIEW_EFFECT',index:first});assert.equal(r.view.state.id,base);assert.equal(lit(r.view,first),true);assert.deepEqual(r.state.indicatorOverrides,before.indicatorOverrides);assert.equal(r.state.activeStateId,base);assert.deepEqual(r.intents,[]);
+ r=send(15);assert.equal(r.view.isPreview,false);assert.equal(lit(r.view,first),false);assert.equal(lit(r.view,second),true);
+ const fresh=addConfiguredModule(db,songId,'control');db.states.find(st=>st.id===fresh.stateId).gtPatch=12;
+ assert.equal(setModulePurpose(db,songId,fresh.index,'effect'),null);assert.equal(db.states.find(st=>st.id===fresh.stateId).displayIndex,null);assert.ok(moduleActivation(db,songId,fresh.index));assert.equal(validateLibrary(db),true);
+});

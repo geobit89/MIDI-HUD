@@ -403,6 +403,24 @@ body.state-edit-mode{height:100dvh;min-height:0;max-height:100dvh;overflow:hidde
 
 }
 
+
+/* MIDI editor uses the visible screen rather than the layout viewport under a keyboard. */
+#midiModuleDialog{position:fixed;inset:auto;left:var(--midi-cx,50%);top:var(--midi-cy,50%);transform:translate(-50%,-50%);margin:0;width:min(520px,calc(var(--midi-vw,100vw) - 24px));max-width:none;max-height:calc(var(--midi-vh,100dvh) - 24px);padding:clamp(10px,3vw,18px);overflow:auto;overscroll-behavior:contain}
+#midiModuleDialog .dialog-heading{position:sticky;top:0;z-index:2;background:#101A27;margin-bottom:8px}
+#midiModuleDialog .preset-values{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;white-space:normal;padding:4px 0}
+#midiModuleDialog .preset-values>div{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#192638;border:1px solid var(--line);border-radius:10px;min-width:0;padding:5px 8px;gap:1px}
+#midiModuleDialog .preset-values>div>span{font-size:clamp(12px,3vw,15px);line-height:1.25}
+#midiModuleDialog .direct-number,#midiModuleDialog .preset-values input{font-size:clamp(20px,6vw,32px);line-height:1.1;min-height:34px;width:100%;text-align:center;max-width:100%;padding:3px}
+#midiModuleDialog[data-compact=true] .module-preview{min-height:58px;padding:12px 8px;margin:4px 0 6px}
+#midiModuleDialog[data-compact=true] .module-preview strong{font-size:17px}
+#midiModuleDialog[data-compact=true] .module-preview small{font-size:12px}
+#midiModuleDialog[data-compact=true] .dialog-heading{margin-bottom:4px}
+#midiModuleDialog[data-compact=true] .dialog-heading h2{font-size:18px}
+#midiModuleDialog[data-compact=true] .preset-values{gap:5px;padding:3px 0}
+#midiModuleDialog[data-compact=true] .preset-values>div{padding:3px 5px}
+#midiModuleDialog[data-compact=true] .midi-learn,#midiModuleDialog[data-compact=true] .segment button{min-height:34px;padding:4px 6px}
+#midiModuleDialog input{scroll-margin-block:38px 8px}
+
 </style>
 </head>
 <body>
@@ -705,7 +723,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 </div>
 <input id="importFile" type="file" accept=".json,application/json" hidden>
 <input id="catalogFile" type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values" hidden>
-<dialog id="appConfirmDialog" class="editor-dialog confirm-dialog" aria-labelledby="appConfirmTitle"><div class="alert-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/></svg></div><h2 id="appConfirmTitle"></h2><p id="appConfirmMessage"></p><div class="dialog-actions"><button id="appConfirmCancel" type="button" autofocus>Cancelar</button><button id="appConfirmContinue" type="button" class="dialog-primary">Continuar</button></div></dialog><script type="module" src="./v3.mjs?v=20261128-action13"></script>
+<dialog id="appConfirmDialog" class="editor-dialog confirm-dialog" aria-labelledby="appConfirmTitle"><div class="alert-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/></svg></div><h2 id="appConfirmTitle"></h2><p id="appConfirmMessage"></p><div class="dialog-actions"><button id="appConfirmCancel" type="button" autofocus>Cancelar</button><button id="appConfirmContinue" type="button" class="dialog-primary">Continuar</button></div></dialog><script type="module" src="./v3.mjs?v=20261128-effects13a"></script>
 </div>
 </body>
 </html>

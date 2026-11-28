@@ -217,6 +217,18 @@ try{
  assert.equal(await page.locator('#leadText').isVisible(),false);
  await page.locator('#sheetTextTab').click();
  assert.equal(await page.locator('#leadText').isVisible(),true);
+ await page.locator('[data-tab="midi"]').click();
+ await page.locator('#midiModuleSelection .module-select-tile:visible').first().click();
+ await page.locator('#midiModuleEdit').click();
+ for(const [width,height] of [[1366,768],[390,844],[320,568],[844,390],[390,320]]){
+  await page.setViewportSize({width,height});
+  await page.waitForFunction(()=>{const d=document.querySelector('#midiModuleDialog'),r=d.getBoundingClientRect();return r.top>=0&&r.left>=0&&r.bottom<=innerHeight+1&&r.right<=innerWidth+1&&d.scrollWidth<=d.clientWidth+1;});
+  assert.equal(await page.locator('#midiModuleX').isVisible(),true);
+  await page.locator('#midiCCDisplay').click();
+  await page.waitForFunction(()=>{const d=document.querySelector('#midiModuleDialog').getBoundingClientRect(),r=document.activeElement.getBoundingClientRect();return r.top>=d.top&&r.bottom<=d.bottom+1&&r.left>=d.left&&r.right<=d.right+1;});
+  await page.locator('#midiDraftCC').press('Enter');
+ }
+ await page.locator('#midiModuleX').click();
 
  assert.deepEqual(errors,[]);
  console.log('Browser integration passed: global menu (LIVE, Ajustes, Historial), song identification, three tabs, draft reload, three exit choices, global save/reload, empty playlist, shared song, degree variant/key, LIVE snapshot, portrait/landscape, no JavaScript errors.');

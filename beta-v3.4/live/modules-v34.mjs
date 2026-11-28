@@ -137,7 +137,7 @@ export function renderLiveModules(grid,vm){
   if(tile.dataset.momentary){tile.dataset.activity='inactive';tile.dataset.consulted='false';tile.removeAttribute?.('aria-pressed');continue;}
   const indicators=vm.state.indicators.filter(ind=>ind.displayIndex===i);
   const lit=indicators.some(ind=>ind.active);
-  const selected=vm.state.displayIndex===i;
+  const selected=vm.state.displayIndex===i&&slot?.stateMode!=='effect';
   const expression=slot?.kind==='expression';
   const active=expression
    ? (indicators.length ? lit : selected||Number.isInteger(value)&&(cc===7||value>0))
