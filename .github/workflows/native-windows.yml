@@ -54,6 +54,8 @@ jobs:
             if ($hash -ne $entry.Value) { throw "Hash mismatch: $($entry.Key)" }
           }
           if (!(Test-Path "$root/core/native-bridge.js")) { throw 'Bridge missing' }
+      - name: Verify bundled application against canonical web source
+        run: python scripts/native-web-bundle.py directory dist/windows/Web/windows-qa
       - uses: actions/upload-artifact@v4
         with:
           name: midi-hud-windows-qa-x64

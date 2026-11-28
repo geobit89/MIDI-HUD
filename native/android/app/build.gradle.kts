@@ -29,7 +29,7 @@ val prepareHud = tasks.register<Exec>("prepareHud") {
     inputs.files(root.resolve("core"), root.resolve("editor"), root.resolve("live"), root.resolve("lab"), root.resolve("config"),
         root.resolve("index.html"), root.resolve("v03.html"), root.resolve("v03-ble-test.html"), root.resolve("README.md"),
         root.resolve("privacy.html"), root.resolve("privacy-en.html"), root.resolve("terms.html"), root.resolve("terms-en.html"),
-        rootProject.file("prepare_web.py"))
+        rootProject.file("prepare_web.py"), root.resolve("scripts/native-web-bundle.py"))
     outputs.dir(target)
     commandLine(if (System.getProperty("os.name").startsWith("Windows")) "python" else "python3",
         rootProject.file("prepare_web.py"), target.get().asFile)

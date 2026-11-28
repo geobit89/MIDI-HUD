@@ -39,7 +39,10 @@ final class MIDIHUDTests: XCTestCase {
         let midiType = try await web.evaluateJavaScript("typeof navigator.requestMIDIAccess") as? String
         XCTAssertEqual(midiType, "function")
         let confirmedTitle = try await web.evaluateJavaScript("window.MIDIHUD_EDITOR.getLibrary().songs[0].title") as? String
-        _ = try await web.evaluateJavaScript("document.getElementById('songTitle').value='Prueba iOS sin red'; document.getElementById('songTitle').dispatchEvent(new Event('input')); for (const tab of ['states','sheet','midi','song']) document.querySelector('[data-tab=\"'+tab+'\"]').click();")
+        _ = try await web.evaluateJavaScript("document.getElementById('songTitle').value='Prueba iOS sin red'; document.getElementById('songTitle').dispatchEvent(new Event('input')); for (const tab of ['states','sheet','midi']) document.querySelector('[data-tab=\"'+tab+'\"]').click();")
+        let officialMidi = try await web.evaluateJavaScript("!!document.querySelector('#midiModuleEdit') && !!document.querySelector('#midiLearn') && !document.querySelector('#midiAdvancedOpen,#midiAdvancedDialog,#midiMatrix,#actionAdd')") as? Bool
+        XCTAssertEqual(officialMidi, true)
+        _ = try await web.evaluateJavaScript("for (const [id,value] of [['songCC0','12'],['songPC','34']]) { const input=document.getElementById(id); input.value=value; input.dispatchEvent(new Event('input')); }")
         let draftTitle = try await web.evaluateJavaScript("document.getElementById('songTitle').value") as? String
         XCTAssertEqual(draftTitle, "Prueba iOS sin red")
         let unchangedTitle = try await web.evaluateJavaScript("window.MIDIHUD_EDITOR.getLibrary().songs[0].title") as? String
@@ -50,6 +53,8 @@ final class MIDIHUDTests: XCTestCase {
         try await until("!!window.MIDIHUD_LIVE", in: web)
         let title = try await web.evaluateJavaScript("window.MIDIHUD_LIVE.getEngine().getViewModel().song.title") as? String
         XCTAssertEqual(title, "Prueba iOS sin red")
+        let migrated = try await web.evaluateJavaScript("(() => { const db=window.MIDIHUD_LIVE.getLibrary(); return db.bindings.length===0 && db.songs.every(s=>!s.midiBindings?.length) && db.songs[0].midiAddress.cc0===12 && db.songs[0].midiAddress.pc===34; })()") as? Bool
+        XCTAssertEqual(migrated, true)
         XCTAssertEqual(web.url?.scheme, "hud")
         XCTAssertEqual(web.url?.host, "ios-test.localhost")
         let isolated = try await web.callAsyncJavaScript("""

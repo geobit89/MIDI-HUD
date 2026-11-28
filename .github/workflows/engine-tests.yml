@@ -35,7 +35,16 @@ jobs:
           exit "$failed"
       - run: node --test worker/tests/*.test.mjs
       - run: node scripts/check-site.mjs
-      - run: python3 native/ios/prepare_web.py
+      - name: Verify common offline application packaging for all native platforms
+        run: |
+          python3 native/ios/prepare_web.py
+          python3 native/windows/prepare_web.py
+          python3 native/android/prepare_web.py native/android/app/build/generated/hudAssets
+          python3 scripts/native-web-bundle.py directory native/ios/Web
+          python3 scripts/native-web-bundle.py directory native/windows/obj/hud-assets/windows-qa
+          python3 scripts/native-web-bundle.py directory native/android/app/build/generated/hudAssets
+          cmp native/ios/Web/bundle-manifest.json native/windows/obj/hud-assets/windows-qa/bundle-manifest.json
+          cmp native/ios/Web/bundle-manifest.json native/android/app/build/generated/hudAssets/bundle-manifest.json
       - run: npm install --no-save --package-lock=false playwright@1.51.1
       - run: npx playwright install --with-deps chromium
       - run: node tests/browser-integration.mjs
