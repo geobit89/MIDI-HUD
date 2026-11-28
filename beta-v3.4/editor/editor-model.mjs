@@ -4,8 +4,8 @@ import {migrateLeadSheets} from '../core/lead-sheet-variants.mjs';
  * MIDI HUD / Editor visual - operaciones puras sobre la biblioteca v2.
  * No altera hardware ni mezcla la configuracion de canal global con canciones.
  */
-import {normalizeLibrary,validateLibrary} from "../core/engine-v1.mjs?v=20261128-icons13c";
-import {normalizeSlot,isActionModule} from "../core/module-visuals.mjs?v=20261128-icons13c";
+import {normalizeLibrary,validateLibrary} from "../core/engine-v1.mjs?v=20261128-icons13d";
+import {normalizeSlot,isActionModule} from "../core/module-visuals.mjs?v=20261128-icons13d";
 import {midiCCFor} from "../core/module-midi.mjs?v=20261128-action13";
 
 const copy=x=>JSON.parse(JSON.stringify(x));

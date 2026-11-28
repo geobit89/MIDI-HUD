@@ -1,5 +1,5 @@
 import {expressionPercent} from "../core/module-midi.mjs";
-import {normalizeSlot,resolveModuleVisual,isActionModule} from '../core/module-visuals.mjs?v=20261128-icons13c';
+import {normalizeSlot,resolveModuleVisual,isActionModule,paintModuleIcon} from '../core/module-visuals.mjs?v=20261128-icons13d';
 import {moduleRows} from '../core/layout-v3.4.mjs';
 
 const rendered=new WeakMap(),fitters=new WeakMap();
@@ -72,20 +72,19 @@ function tileFor(doc,source,index){
  const badge=/^(?:chocolate(?:\s+plus)?|m[- ]?vave\s+chocolate(?:\s+plus)?)$/i.test(device)?'CP':device;
  const tag=badge?node(doc,'span','gt module-device',badge):null;
  if(tag)tag.title=device;
- const icon=node(doc,'span',expression?'exicon':'icon-wrap',visual.glyph);
+ const icon=node(doc,'span',expression?'exicon':'icon-wrap');
  icon.setAttribute('aria-hidden','true');
- icon.hidden=!visual.glyph;
- tile.dataset.hasGlyph=String(!!visual.glyph);
+ paintModuleIcon(icon,visual.icon);
+ tile.dataset.hasGlyph=String(visual.hasIcon);
  tile.style.setProperty("--glyph-length",String(Math.max(1,[...visual.glyph].length)));
  const gt=device.toUpperCase()==='GT';
- const cp=badge.toUpperCase()==='CP';
  const details=node(doc,'div',expression?'details expression-details':'details');
  const secondary=node(doc,'div','module-secondary');
  // GT uses its configured control glyph as the subtext. CP keeps its sound description.
  // Other devices preserve their description and icon without introducing side lanes.
- if(gt&&visual.glyph&&!expression){secondary.append(icon);sub.hidden=true;}
+ if(gt&&visual.hasIcon&&!expression){secondary.append(icon);sub.hidden=true;}
  else{
-  if((expression||!cp)&&visual.glyph)secondary.append(icon);
+  if(visual.hasIcon)secondary.append(icon);
   sub.hidden=!sub.textContent;
   if(!sub.hidden)secondary.append(sub);
  }

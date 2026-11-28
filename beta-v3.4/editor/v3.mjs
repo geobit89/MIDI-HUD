@@ -9,10 +9,10 @@ import {appStorage as localStorage,appSessionStorage as sessionStorage} from "..
 import {scanNotation} from "./chord-notation.mjs";
 import {prepareLeadSheetSave,convertLeadSheetDraft} from "./sheet-save.mjs?v=20261128-editor8e";
 import {LIBRARY_KEY,BACKUP_KEY,readLibrarySource,saveLibrary,replaceLibrary} from "../core/library-storage.mjs?v=20261127-drive7";
-import {normalizeLibrary,validateLibrary,REPERTOIRE_CONTEXT_ID,repertoireContext} from "../core/engine-v1.mjs?v=20261128-icons13c";
+import {normalizeLibrary,validateLibrary,REPERTOIRE_CONTEXT_ID,repertoireContext} from "../core/engine-v1.mjs?v=20261128-icons13d";
 import {resolveLiveSelection} from "../core/live-selection-v34.mjs?v=20261128-library2";
 import {installCloudSync} from "../core/sync-ui.mjs?v=20261127-drive7";
-import {MODULE_COLORS,MODULE_ICONS,normalizeSlot,resolveModuleVisual} from "../core/module-visuals.mjs?v=20261128-icons13c";
+import {MODULE_COLORS,MODULE_ICONS,normalizeSlot,resolveModuleVisual,paintModuleIcon} from "../core/module-visuals.mjs?v=20261128-icons13d";
 import {parseLeadSheetText,formatLeadSheetText} from "./lead-sheet-text.mjs?v=20261128-editor8e";
 import {findRecoverable,mergeRecoveredRepertoire} from "./recovery-v1.mjs?v=20261127-drive7";
 import {resolveLeadSheet,createLeadSheetVariant,selectPlaylistLeadSheet,addSongToPlaylist,syncDefaultLeadSheet} from "../core/lead-sheet-variants.mjs";
@@ -26,7 +26,7 @@ import {
  newStateWithModule,duplicateStateWithModule,assignStateModule,setInitialState,useModuleAsInitialState,ensureModuleState,
  addConfiguredModule,renameModule,setModulePurpose,modulePurpose,deleteSelectedModule,
  moduleActivation,setModuleActiveOnEntry,moduleActivationActions
-} from "./editor-model.mjs?v=20261128-icons13c";
+} from "./editor-model.mjs?v=20261128-icons13d";
 
 /**
  * Editor MIDI HUD v3
@@ -579,7 +579,7 @@ function renderModules(){
   $("moduleColorPreset").add(new Option("Personalizado",visual.color));
   $("moduleColorPreset").value=visual.color;
  }
- entries("moduleIcon",MODULE_ICONS.map(x=>[x.id,(x.glyph?x.glyph+" · ":"")+x.label]),slot.icon);
+ entries("moduleIcon",MODULE_ICONS.map(x=>[x.id,x.label]),slot.icon);
  const stateChoices=[["","Sin estado asociado"]],stateSelect=$("moduleLinkedState");
  let createValue='__create_module_state__';
  while(currentSong().stateIds.includes(createValue))createValue+='_';
@@ -660,7 +660,7 @@ const kinds=[['kindControl','control'],['kindEffect','effect'],['kindExpression'
 function paintDialogPreview(prefix,color){
  const slot=normalSlot(activeModule),visual=resolveModuleVisual({...slot,color:color||slot.color},activeModule).active;
  const preview=$(prefix+'Preview');preview.style.background=visual.background;preview.style.color=visual.foreground;
- if(prefix==='settings'){const glyph=resolveModuleVisual(slot,activeModule).glyph;const el=$('settingsGlyph');el.textContent=glyph;el.hidden=!glyph;}
+ if(prefix==='settings')paintModuleIcon($('settingsGlyph'),slot.icon);
  $(prefix+'Name').textContent=slot.name;$(prefix+'Sub').textContent=slot.sub;
  $(prefix+'Device').textContent=slot.deviceTag;$(prefix+'Device').hidden=!slot.deviceTag;
  $(prefix+'Star').hidden=!currentState()||currentState().id!==currentSong().initialStateId;
@@ -670,7 +670,16 @@ function renderModuleDialog(){
  const type=$('moduleKind').value;
  for(const [id,value] of kinds){$(id).setAttribute('aria-pressed',String(type===value));$(id).disabled=!has;}
  $('kindUtility').hidden=type!=='utility';
- $('moduleIconField').hidden=type!=='expression';
+ $('moduleIconField').hidden=!has;
+ const iconGrid=$('moduleIconGrid');iconGrid.replaceChildren();
+ const selectedIcon=normalSlot(activeModule).icon;
+ $('legacyModuleIcon').hidden=MODULE_ICONS.some(item=>item.id===selectedIcon);
+ for(const item of MODULE_ICONS){
+  const choice=button('',()=>{setSlotProperty('icon',item.id);renderModuleDialog();});
+  choice.type='button';choice.dataset.icon=item.id;choice.setAttribute('aria-pressed',String(selectedIcon===item.id));choice.setAttribute('aria-label',item.label);choice.disabled=!has;
+  const glyph=document.createElement('span');glyph.className='module-icon-glyph';paintModuleIcon(glyph,item.id,{editor:true});
+  const label=document.createElement('span');label.textContent=item.label;choice.append(glyph,label);iconGrid.append(choice);
+ }
  $('moduleVisible').checked=!slot.hidden;$('moduleVisible').disabled=!has;
  $('patchField').hidden=!currentState();$('stateCopy').disabled=!has&&!currentState();
  paintDialogPreview('settings');

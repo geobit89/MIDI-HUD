@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {MODULE_ICONS,moduleDefaults,resolveModuleVisual} from '../core/module-visuals.mjs';
 import {renderLiveModules} from '../live/modules-v34.mjs';
 
 // Doble DOM mínimo: comprueba identidad y contenido, no geometría de un navegador.
@@ -124,4 +125,17 @@ test('expression glyph is optional and explicit blank removes it without modifyi
  let tile=grid.querySelectorAll()[0];assert.equal(tile.dataset.hasGlyph,'false');
  vm.song.displaySlots[0].icon='up';renderLiveModules(grid,vm);tile=grid.querySelectorAll()[0];assert.equal(tile.querySelector('.exicon').textContent,'▲');
  vm.song.displaySlots[0].icon='blank';renderLiveModules(grid,vm);tile=grid.querySelectorAll()[0];assert.equal(tile.dataset.hasGlyph,'false');assert.equal(tile.querySelector('.exsub').textContent,'Volumen');
+});
+
+test('approved icon catalog is universal, blank first and default, legacy explicit preserved',()=>{
+ assert.deepEqual(MODULE_ICONS.map(x=>x.id),['blank','ctl1','down','up','volume','eq']);
+ for(let i=0;i<12;i++)assert.equal(moduleDefaults(i).icon,'blank');
+ for(const kind of ['control','expression'])assert.equal(resolveModuleVisual({kind},0).hasIcon,false);
+ assert.equal(resolveModuleVisual({icon:'sparkle'},0).glyph,'✦');
+ assert.equal(resolveModuleVisual({icon:'volume'},0).hasIcon,true);
+ assert.equal(resolveModuleVisual({icon:'eq'},0).hasIcon,true);
+ const grid=new Element(document),vm=view();
+ vm.song.displaySlots=[{name:'Estado',icon:'blank'},{name:'Efecto',stateMode:'effect',icon:'blank'},{name:'Expresión',kind:'expression',icon:'blank'}];
+ renderLiveModules(grid,vm);
+ for(const tile of grid.querySelectorAll()){assert.equal(tile.dataset.hasGlyph,'false');assert.equal(tile.querySelector('.icon-wrap'),null);assert.equal(tile.querySelector('.exicon'),null);}
 });
