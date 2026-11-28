@@ -194,6 +194,29 @@ try{
  assert.ok(geometry.root<=geometry.viewport+1&&geometry.main.bottom<=geometry.viewport+1&&geometry.panel.bottom<=geometry.main.bottom+1&&geometry.grid.height>0&&geometry.grid.bottom<=geometry.panel.bottom+1,JSON.stringify(geometry));
  await assertStatesWidth();
  await page.screenshot({path:'build/browser/states-editor-landscape.png',fullPage:true});
+ // Lead Sheet must fit the real viewport; long text and preview scroll inside.
+ await page.locator('[data-tab="sheet"]').click();
+ for(const [width,height] of [[1600,900],[1366,768],[1024,600],[844,390]]){
+  await page.setViewportSize({width,height});
+  const layout=await page.evaluate(()=>{
+   const box=s=>{const el=document.querySelector(s),r=el.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height,scrollHeight:el.scrollHeight,clientHeight:el.clientHeight,overflow:getComputedStyle(el).overflowY};};
+   return {root:document.documentElement.scrollHeight,viewport:innerHeight,main:box('.main'),panel:box('[data-panel="sheet"]'),workspace:box('#sheetWorkspace'),left:box('#sheetWorkspace>.sheet-card:first-child'),right:box('#sheetWorkspace>.sheet-card:last-child'),text:box('#leadText'),preview:box('#leadPreview')};
+  });
+  console.log('Lead Sheet geometry:',JSON.stringify({width,height,layout}));
+  assert.ok(layout.root<=height+1&&layout.main.bottom<=height+1&&layout.panel.bottom<=layout.main.bottom+1&&layout.workspace.bottom<=layout.panel.bottom+1,JSON.stringify(layout));
+  assert.ok(layout.left.right<=layout.right.left&&layout.left.height>0&&Math.abs(layout.left.height-layout.right.height)<2&&layout.preview.height>0,JSON.stringify(layout));
+  assert.ok(['auto','scroll'].includes(layout.text.overflow)&&['auto','scroll'].includes(layout.preview.overflow),JSON.stringify(layout));
+  if(height>=600)assert.ok(layout.text.bottom<=layout.left.bottom+1&&layout.preview.bottom<=layout.right.bottom+1&&layout.text.height>=80,JSON.stringify(layout));
+  if(width===1366)await page.screenshot({path:'build/browser/lead-sheet-desktop.png',fullPage:true});
+ }
+ await page.setViewportSize({width:390,height:844});
+ assert.equal(await page.locator('#sheetTextTab').isVisible(),true);
+ await page.locator('#sheetPreviewTab').click();
+ assert.equal(await page.locator('#leadPreview').isVisible(),true);
+ assert.equal(await page.locator('#leadText').isVisible(),false);
+ await page.locator('#sheetTextTab').click();
+ assert.equal(await page.locator('#leadText').isVisible(),true);
+
  assert.deepEqual(errors,[]);
  console.log('Browser integration passed: global menu (LIVE, Ajustes, Historial), song identification, three tabs, draft reload, three exit choices, global save/reload, empty playlist, shared song, degree variant/key, LIVE snapshot, portrait/landscape, no JavaScript errors.');
 }finally{await browser?.close();server.kill();}
