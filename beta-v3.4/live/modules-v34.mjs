@@ -130,10 +130,12 @@ export function renderLiveModules(grid,vm){
  }
  for(const tile of grid.querySelectorAll('[data-hud-index]')){
   const i=Number(tile.dataset.hudIndex);
-  const slot=slots[i],cc=slot?.expressionCC,value=vm.expressions?.[cc];
+  const consultingOther=!!vm.isPreview&&vm.active?.songId!==vm.song.id;
+  const slot=slots[i],cc=slot?.expressionCC,value=consultingOther?undefined:vm.expressions?.[cc];
   const readout=tile.querySelector('.value'),meter=tile.querySelector('.exmeter');
   if(readout&&meter){const known=Number.isInteger(value),next=known?expressionPercent(slot,value)+'%':'';const changed=readout.hidden===known||readout.textContent!==next;readout.hidden=!known;meter.hidden=!known;if(known){readout.textContent=next;tile.style.setProperty('--fill',next);}else readout.textContent='';if(changed)fitters.get(grid)?.schedule();}
-  if(tile.dataset.momentary)continue;
+  if(consultingOther){tile.dataset.activity='inactive';tile.setAttribute('aria-pressed','false');tile.dataset.consulted='false';continue;}
+  if(tile.dataset.momentary){delete tile.dataset.activity;tile.removeAttribute?.('aria-pressed');continue;}
   const indicators=vm.state.indicators.filter(ind=>ind.displayIndex===i);
   const lit=indicators.some(ind=>ind.active);
   const selected=vm.state.displayIndex===i;

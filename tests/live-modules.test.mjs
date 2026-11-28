@@ -100,3 +100,16 @@ test('LIVE centers device badges and preserves complete GT control glyph',()=>{
  assert.equal(cp.querySelector('.sub').textContent,'Twin Clean');
  assert.equal(vm.song.displaySlots[1].deviceTag,'Chocolate Plus');
 });
+
+test('consulted song mutes every module and hides operational expression values',()=>{
+ const grid=new Element(document),vm=view();
+ vm.song.displaySlots=[{name:'Clean'},{name:'Morph',kind:'expression',expressionCC:91},{name:'Tap Tempo'}];
+ vm.expressions={91:64};vm.state.indicators=[{displayIndex:1,active:true}];vm.active={songId:'active'};vm.isPreview=true;
+ renderLiveModules(grid,vm);
+ const tiles=grid.querySelectorAll();
+ assert.deepEqual(tiles.map(t=>t.dataset.activity),['inactive','inactive','inactive']);
+ assert.equal(tiles[1].querySelector('.value').hidden,true);
+ vm.active.songId=vm.song.id;vm.isPreview=false;renderLiveModules(grid,vm);
+ assert.equal(tiles[0].dataset.activity,'active');assert.equal(tiles[1].querySelector('.value').textContent,'50%');
+ assert.equal(tiles[2].dataset.activity,undefined);
+});

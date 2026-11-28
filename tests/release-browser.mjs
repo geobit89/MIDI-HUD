@@ -333,7 +333,13 @@ try{
  await page.evaluate(()=>{disconnectedInput.state='connected';testMidi.inputs.set('Chocolate',disconnectedInput);testMidi.onstatechange();});await page.waitForFunction(()=>document.querySelector('#hud-midi-status').dataset.connection==='connected');
  assert.deepEqual(await page.evaluate(()=>MIDIHUD_LIVE.getEngine().getState()),before);
  await page.locator('#hud-close-btn').click();await mkdir('build/browser',{recursive:true});
- const mode=page.locator('#hud-view-mode'),screen=page.locator('.screen'),sheet=page.locator('.lead-sheet');
+ const screen=page.locator('.screen'),sheet=page.locator('.lead-sheet');
+ assert.equal(await page.locator('#hud-view-mode,#hud-prev,#hud-next,#hud-return').count(),0);
+ const swipe=async(dx,dy)=>{
+  const r=await screen.boundingBox(),x=r.x+r.width/2,y=r.y+r.height*.48;
+  await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y+dy,{steps:8});await page.mouse.up();
+ };
+ const key=async name=>page.keyboard.press(name);
  const modules=page.locator('.switch-grid'),header=page.locator('.topbar');
  const top=async locator=>(await locator.boundingBox()).y;
  for(const [width,height] of [[1440,900],[800,1280],[723,890],[601,850],[412,915],[320,568],[844,390]]){
@@ -343,8 +349,8 @@ try{
   assert.ok(await sheet.locator('.bar').count()>0);
   assert.equal(await screen.evaluate(el=>getComputedStyle(el).borderTopWidth),'0px');
   await page.waitForFunction(()=>{
-   const nav=document.querySelector('.song-navigation'),prev=nav.querySelector('#hud-prev').getBoundingClientRect(),next=nav.querySelector('#hud-next').getBoundingClientRect(),title=nav.querySelector('#song-title').getBoundingClientRect();
-   return Math.abs(prev.width-next.width)<1&&Math.abs(prev.top-next.top)<1&&title.left>=prev.right-1&&title.right<=next.left+1;
+   const nav=document.querySelector('.song-navigation').getBoundingClientRect(),title=document.querySelector('#song-title').getBoundingClientRect();
+   return title.left>=nav.left-1&&title.right<=nav.right+1&&title.width>=nav.width-2;
   });
   await page.waitForFunction(()=>{
    const sheet=document.querySelector('.lead-sheet');
@@ -367,28 +373,37 @@ try{
    if(badge){const b=badge.getBoundingClientRect();if(b.right>box.right+1||b.top<box.top-1||b.bottom>body.top+1)return false;}
    return Math.abs((body.left+body.right)-(box.left+box.right))<2&&[...details.querySelectorAll('.name,.exname,.sub,.exsub,.icon-wrap,.exicon,.value')].filter(el=>!el.hidden&&el.getClientRects().length).every(el=>{const range=document.createRange();range.selectNodeContents(el);return [...range.getClientRects()].every(r=>r.left>=body.left-1&&r.right<=body.right+1&&r.top>=body.top-1&&r.bottom<=body.bottom+1);});
   }));
-  assert.equal(await page.locator('#hud-prev').evaluate(el=>getComputedStyle(el).borderTopColor),'rgb(48, 95, 243)');
   await page.screenshot({path:`build/browser/${browserName}-${width}-full.png`});
-  await mode.click();
+  await swipe(0,-65);
   assert.equal(await screen.getAttribute('data-view-mode'),'states');
   assert.ok(await sheet.isHidden()&&await top(header)<await top(modules));
   await page.screenshot({path:`build/browser/${browserName}-${width}-states.png`});
-  await mode.click();
+  await swipe(0,65);await swipe(0,65);
   assert.equal(await screen.getAttribute('data-view-mode'),'sheet');
   assert.ok(await modules.isHidden()&&await top(sheet)<await top(header));
   await page.screenshot({path:`build/browser/${browserName}-${width}-sheet.png`});
-  await mode.click();
+  await swipe(0,-65);
  }
- await mode.click();
- await mode.click();
+ await key('ArrowDown');
  await page.evaluate(()=>testMidi.inputs.get('Chocolate').send([0xb1,80,0]));
  await page.waitForFunction(()=>MIDIHUD_LIVE.getEngine().getState().activeStateId!== 'preset-solo');
  assert.ok(await modules.isHidden());
- await mode.click();
+ await key('ArrowUp');
  assert.equal(await modules.locator('[data-activity="active"]').first().getAttribute('aria-pressed'),'true');
  assert.ok(await modules.locator('[data-activity="inactive"]').count()>0);
- await mode.click();
- await page.locator('#hud-next').click();
+ await key('ArrowUp');
+ const operative=await page.evaluate(()=>MIDIHUD_LIVE.getEngine().getState());
+ await swipe(-70,0);
+ const consulted=await page.evaluate(()=>MIDIHUD_LIVE.getEngine().getViewModel());
+ assert.equal(consulted.active.songId,operative.activeSongId);
+ if(consulted.song.id!==operative.activeSongId){
+  assert.equal(consulted.isPreview,true);
+  assert.equal(await modules.locator('[data-activity="active"]').count(),0);
+  assert.equal(await page.locator('#hud-toast').isHidden(),true);
+  await page.evaluate(()=>testMidi.inputs.get('Chocolate').send([0xb1,80,2]));
+  await page.waitForFunction(()=>!MIDIHUD_LIVE.getEngine().getViewModel().isPreview);
+  assert.equal(await page.evaluate(()=>MIDIHUD_LIVE.getEngine().getViewModel().song.id),operative.activeSongId);
+ }
  assert.equal(await screen.getAttribute('data-view-mode'),'states');
  await page.reload();
  await page.waitForFunction(()=>!!window.MIDIHUD_LIVE);
