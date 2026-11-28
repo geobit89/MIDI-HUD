@@ -65,11 +65,20 @@ export async function connectBleMidi(onMessage, options = {}) {
     filters: [{services: [BLE_MIDI_SERVICE]}, {namePrefix: 'FootCtrl'}, {namePrefix: 'GAM-10'}, {services: ['0000ae40-0000-1000-8000-00805f9b34fb']}],
     optionalServices: [BLE_MIDI_SERVICE, '0000ae40-0000-1000-8000-00805f9b34fb']
   });
+  await options.onDevice?.(device);
   let characteristic;
   try {
     const server = await device.gatt.connect();
-    const service = await server.getPrimaryService(BLE_MIDI_SERVICE);
-    characteristic = await service.getCharacteristic(BLE_MIDI_CHARACTERISTIC);
+    try {
+      const service = await server.getPrimaryService(BLE_MIDI_SERVICE);
+      characteristic = await service.getCharacteristic(BLE_MIDI_CHARACTERISTIC);
+    } catch (error) {
+      if (error.name === 'NotFoundError') {
+        const unsupported = new Error('El dispositivo no expone el servicio MIDI BLE.');
+        unsupported.bleStage = 'service-missing';throw unsupported;
+      }
+      throw error;
+    }
   } catch (error) {
     if (device.gatt?.connected) device.gatt.disconnect();
     throw error;
@@ -83,11 +92,13 @@ export async function connectBleMidi(onMessage, options = {}) {
     const bytes = new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
     for (const message of decode(bytes, options.now?.() ?? Date.now())) onMessage(message);
   };
-  const onDisconnect = () => { if (!closed) options.onDisconnected?.(); };
+  let lost = false;
+  const onDisconnect = () => { if (!closed) { lost=true;options.onDisconnected?.(); } };
   characteristic.addEventListener("characteristicvaluechanged", onValue);
   device.addEventListener?.("gattserverdisconnected", onDisconnect);
   try {
     await characteristic.startNotifications();
+    if(lost||!device.gatt.connected)throw Error('Bluetooth desconectado durante la suscripción MIDI.');
   } catch (error) {
     characteristic.removeEventListener?.("characteristicvaluechanged", onValue);
     device.removeEventListener?.("gattserverdisconnected", onDisconnect);

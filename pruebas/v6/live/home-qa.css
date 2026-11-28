@@ -70,7 +70,7 @@
 .hud-home-status svg { flex: none; width: 23px; color: var(--signal, #64748b); }
 .hud-home-status [data-link="drive"] svg { width: 28px; }
 .hud-home:where(:not([data-desktop])) .hud-home-status [data-link="drive"] svg { width: 30px; }
-.hud-home-status [data-link="bluetooth"]:is([data-state="connected"],[data-state="busy"]) { --signal: #305ff3; }
+:is(.hud-home-status,#hud-midi-ble-indicator) [data-link="bluetooth"]:is([data-state="connected"],[data-state="busy"]),#hud-midi-ble-indicator:is([data-state="connected"],[data-state="busy"]) { --signal: #305ff3; }
 .hud-home-status [data-link="usb"]:is([data-state="connected"],[data-state="busy"]) { --signal: #fff; }
 .hud-home-status [data-link="drive"] svg { color: #fff; }
 .hud-home-status [data-link="drive"] circle { fill: var(--signal, #64748b); }
@@ -84,3 +84,7 @@
 }
 .hud-about { color: white; background: #101a27; border: 1px solid #52657c; border-radius: 10px; max-width: calc(100vw - 32px); }
 .hud-about a { color: #9ddcff; }
+
+#hud-midi-ble-indicator{display:inline-flex;align-items:center;justify-content:center;flex:none;width:23px;color:var(--signal,#64748b)}
+#hud-midi-ble-indicator svg{width:23px;height:23px;color:inherit}
+@media(prefers-reduced-motion:no-preference){#hud-midi-ble-indicator[data-state="busy"] svg{animation:hud-signal 1.15s ease-in-out infinite}}

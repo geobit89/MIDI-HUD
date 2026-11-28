@@ -19,8 +19,25 @@ export function installMidiDevices({root,storage,onMessage,native=globalThis.Mid
   transport.hidden=false;
   bluetooth.onclick=()=>selectTransport('bluetooth');usb.onclick=()=>selectTransport('usb');
  }
- let devices=[], showing=false, busy=false, ble=null, reconnectTimer, generation=0;
- const signal=state=>window.dispatchEvent(new CustomEvent('hud-web-bluetooth',{detail:state}));
+ let devices=[], showing=false, busy=false, ble=null, reconnectTimer=null, generation=0;
+ let bleDevice=null,bleWanted=false,blePending=false,bleState='idle',retryCount=0;
+ const delays=[1000,2000,5000];
+ const diagnostics=[];
+ function logBle(event,error){
+  const item={time:new Date().toISOString(),event,attempt:retryCount,...(error?{error:error.name||'Error',message:String(error.message||error)}:{})};
+  diagnostics.push(item);if(diagnostics.length>100)diagnostics.shift();
+  if(error)console.warn('[MIDI HUD BLE]',item);else console.info('[MIDI HUD BLE]',item);
+ }
+ function signal(state,message){
+  bleState=state;
+  status.dataset.connection=state==='busy'?'connecting':state==='connected'?'connected':'disconnected';
+  status.textContent=message;
+  // Same HOME state semantics: idle grey, connected blue, busy blue pulsing.
+  const icon=root.querySelector('#hud-midi-ble-indicator');
+  if(icon){icon.dataset.state=state;icon.hidden=!bleWanted&&state==='idle';}
+  window.dispatchEvent(new CustomEvent('hud-web-bluetooth',{detail:state}));
+  render();
+ }
  function render(){
   const ports=devices.filter(port=>native?port.transport!=='usb':mode==='usb'&&port.transport!=='bluetooth');
   if(transport&&!native){
@@ -34,12 +51,13 @@ export function installMidiDevices({root,storage,onMessage,native=globalThis.Mid
   input.value=ports.some(port=>port.id===previous)?previous:'';
   choice.hidden=connect.hidden=!showing||!ports.length;
   connect.disabled=busy||!input.value;
-  search.disabled=busy||(!native&&!supports(mode));
-  disconnect.hidden=!ble&&session.status==='disconnected'&&!reconnectTimer;
+  search.disabled=busy||blePending||(!native&&!supports(mode));
+  disconnect.hidden=!bleWanted&&!ble&&session.status==='disconnected'&&!reconnectTimer;
  }
  const session=createBrowserMidiSession({storage,onMessage,
   onDevices:ports=>{devices=ports;render();},
   onStatus:({status:state,deviceId})=>{
+   if(bleWanted){render();return;}
    status.dataset.connection=state;
    const name=devices.find(port=>port.id===deviceId)?.name;
    status.textContent=state==='connected'?'Conectado'+(name?' · '+name:''):
@@ -50,34 +68,67 @@ export function installMidiDevices({root,storage,onMessage,native=globalThis.Mid
  function preferredBle(){try{return storage.getItem('hudMidiBleDevice');}catch{return null;}}
  function stopBle(){
   ++generation;clearTimeout(reconnectTimer);reconnectTimer=null;
-  ble?.disconnect();ble=null;signal('idle');
+  bleWanted=false;bleDevice=null;retryCount=0;
+  ble?.disconnect();ble=null;signal('idle','Sin conexión MIDI');
  }
- function retryBle(){
+ function retryBle(token=generation){
+  if(!bleWanted||token!==generation||reconnectTimer||blePending)return;
+  if(!bleDevice&&typeof navigator.bluetooth.getDevices!=='function'){
+   bleWanted=false;signal('idle','Selecciona nuevamente el dispositivo Bluetooth.');return;
+  }
+  const delay=delays[Math.min(retryCount,delays.length-1)];
+  signal('busy','Reconectando Bluetooth…');
   reconnectTimer=setTimeout(async()=>{
    reconnectTimer=null;
-   const token=generation;
-   try{
-    const known=await navigator.bluetooth.getDevices();
-    if(token!==generation)return;
-    const device=known.find(item=>item.id===preferredBle());
-    if(!device)return;
-    await openBle(device);
-   }catch{if(token===generation)retryBle();}
-   render();
-  },4000);
+   if(!bleWanted||token!==generation)return;
+   ++retryCount;
+   await openBle(token,bleDevice,false);
+  },delay);
  }
- async function openBle(device){
-  const token=++generation;
-  const connection=await connectBleMidi(onMessage,{device,onDisconnected:()=>{
-   if(token!==generation)return;
-   ble?.disconnect();ble=null;signal('idle');
-   status.textContent='Bluetooth desconectado';
-   if(navigator.bluetooth.getDevices)retryBle();
-   render();
-  }});
-  if(token!==generation){connection.disconnect();return;}
-  ble=connection;rememberBle(connection.id);signal('connected');
-  status.textContent='Conectado · '+connection.name;
+ async function openBle(token,device,interactive){
+  if(blePending||token!==generation||!bleWanted)return;
+  blePending=true;let recover=false;
+  signal('busy',interactive?'Conectando Bluetooth…':'Reconectando Bluetooth…');
+  logBle(interactive?'connect':'reconnect');
+  try{
+   if(!device&&!interactive){
+    const known=await navigator.bluetooth.getDevices();
+    if(token!==generation||!bleWanted)return;
+    device=known.find(item=>item.id===preferredBle());
+    if(!device){bleWanted=false;rememberBle('');signal('idle','Selecciona nuevamente el dispositivo Bluetooth.');logBle('permission-missing');return;}
+   }
+   const connection=await connectBleMidi(message=>{
+    if(token===generation&&bleWanted&&bleState==='connected')onMessage(message);
+   },{
+    device,
+    onDevice:async selected=>{
+     if(token!==generation||!bleWanted)throw Error('Conexión cancelada');
+     bleDevice=selected;rememberBle(selected.id);
+     // Stop the competing Web MIDI input only after a device was selected.
+     // Avoid parallel delivery from the same physical controller.
+     if(interactive&&webMidi)await session.disconnect({manual:false});
+     if(token!==generation||!bleWanted)throw Error('Conexión cancelada');
+    },
+    onDisconnected:()=>{
+     if(token!==generation||!bleWanted)return;
+     const previous=ble;ble=null;previous?.disconnect();
+     logBle('disconnected');signal('busy','Reconectando Bluetooth…');
+     if(!blePending)retryBle(token);
+    }
+   });
+   if(token!==generation||!bleWanted){connection.disconnect();return;}
+   ble=connection;retryCount=0;signal('connected','Conectado · '+connection.name);logBle('connected');
+  }catch(error){
+   if(token!==generation||!bleWanted)return;
+   logBle('connection-failed',error);
+   // A cancelled picker or revoked permission requires a user gesture.
+   const terminal=!bleDevice&&interactive||['NotAllowedError','SecurityError','NotSupportedError'].includes(error.name)||error.bleStage==='service-missing';
+   if(terminal){bleWanted=false;bleDevice=null;rememberBle('');signal('idle',error.message||'No se pudo conectar Bluetooth.');}
+   else recover=true;
+  }finally{
+   blePending=false;render();
+   if(token===generation&&bleWanted&&(recover||!ble&&bleState==='busy'))retryBle(token);
+  }
  }
  async function run(action){
   if(busy)return;
@@ -106,9 +157,7 @@ export function installMidiDevices({root,storage,onMessage,native=globalThis.Mid
    return;
   }
   if(mode==='bluetooth'&&webBle){
-   showing=false;stopBle();await openBle();
-   if(webMidi)await session.disconnect({manual:false});
-   status.textContent='Conectado · '+ble.name;
+   showing=false;stopBle();bleWanted=true;await openBle(generation,null,true);
    return;
   }
   if(mode==='usb'&&webMidi){
@@ -122,9 +171,25 @@ export function installMidiDevices({root,storage,onMessage,native=globalThis.Mid
  }));
  if(native?.platform==='windows')window.addEventListener('hud-foreground',()=>{void session.discover().catch(()=>{});});
  search.hidden=!native&&!webBle&&!webMidi;
+ if(webBle){
+  // Browser suspension can defer timers; check the existing GATT session when
+  // returning to the tab, without opening a new pairing dialog.
+  const wake=()=>{
+   if(document.visibilityState==='hidden'||!bleWanted||blePending)return;
+   if(bleDevice&&!bleDevice.gatt?.connected){
+    const previous=ble;ble=null;previous?.disconnect();
+    logBle('link-lost-on-resume');retryBle();
+   }
+  };
+  document.addEventListener('visibilitychange',wake);window.addEventListener('focus',wake);
+ }
  render();
- return {selectTransport,async start(){
-  if(webBle&&navigator.bluetooth.getDevices&&preferredBle()){mode='bluetooth';retryBle();render();return;}
+ return {selectTransport,getBleDiagnostics:()=>diagnostics.map(item=>({...item})),async start(){
+  if(webBle&&preferredBle()){
+   mode='bluetooth';bleWanted=true;
+   if(typeof navigator.bluetooth.getDevices==='function'){retryBle();return;}
+   bleWanted=false;signal('idle','Selecciona nuevamente el dispositivo Bluetooth.');return;
+  }
   if(!native&&!webMidi){status.textContent='Este navegador no ofrece una conexión MIDI compatible.';return;}
   try{if(!await session.start())status.textContent='Sin conexión MIDI';}
   catch{status.textContent='No se pudo abrir MIDI. Revisa los permisos del navegador o la conexión.';}
