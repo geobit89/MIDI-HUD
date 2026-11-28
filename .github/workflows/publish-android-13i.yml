@@ -1,0 +1,33 @@
+name: Publish Android QA 13i APK only
+on:
+  push:
+    branches: [release/android-qa-13i-20261128]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download only the validated Android build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/46165039854 --jq '.conclusion')" = success
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/46165039854 --jq '.head_sha')" = 3b9d159c4a34a4c58086489e349bc8c96ff14f55
+          gh run download 46165039854 --repo "$GITHUB_REPOSITORY" --name midi-hud-android-qa --dir /tmp/android13i
+          mapfile -t apks < <(find /tmp/android13i -type f -name app-debug.apk)
+          test "${#apks[@]}" -eq 1
+          cp "${apks[0]}" /tmp/MIDI-HUD-Android-QA-13i.apk
+          python3 scripts/native-web-bundle.py apk /tmp/MIDI-HUD-Android-QA-13i.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify /tmp/MIDI-HUD-Android-QA-13i.apk
+      - name: Publish a single APK asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create android-qa-13i-20261128 /tmp/MIDI-HUD-Android-QA-13i.apk --target 3b9d159c4a34a4c58086489e349bc8c96ff14f55 --prerelease --title "MIDI HUD Android QA 13i" --notes "Validated Android build 46165039854. Same canonical Web 13i resources. Debug signing; QA only. Back up local data before upgrading if signing keys differ."
+          gh release view android-qa-13i-20261128 --json assets --jq '.assets[] | .name'
