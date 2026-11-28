@@ -334,7 +334,7 @@ try{
  assert.deepEqual(await page.evaluate(()=>MIDIHUD_LIVE.getEngine().getState()),before);
  await page.locator('#hud-close-btn').click();await mkdir('build/browser',{recursive:true});
  const screen=page.locator('.screen'),sheet=page.locator('.lead-sheet');
- assert.equal(await page.locator('#hud-view-mode,#hud-prev,#hud-next,#hud-return').count(),0);
+ assert.equal(await page.locator('#hud-view-mode,#hud-prev,#hud-next,#hud-return,#hud-toast').count(),0);
  const swipe=async(dx,dy)=>{
   const r=await screen.boundingBox(),x=r.x+r.width/2,y=r.y+r.height*.48;
   await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y+dy,{steps:8});await page.mouse.up();
@@ -399,7 +399,7 @@ try{
  if(consulted.song.id!==operative.activeSongId){
   assert.equal(consulted.isPreview,true);
   assert.equal(await modules.locator('[data-activity="active"]').count(),0);
-  assert.equal(await page.locator('#hud-toast').isHidden(),true);
+  assert.equal(await page.locator('#hud-toast').count(),0);
   await page.evaluate(()=>testMidi.inputs.get('Chocolate').send([0xb1,80,2]));
   await page.waitForFunction(()=>!MIDIHUD_LIVE.getEngine().getViewModel().isPreview);
   assert.equal(await page.evaluate(()=>MIDIHUD_LIVE.getEngine().getViewModel().song.id),operative.activeSongId);

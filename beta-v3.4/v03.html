@@ -312,7 +312,7 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:no
   transform:translateX(-50%);
 }
 </style>
-<link rel="stylesheet" href="./live/responsive-v1.css?v=20261128-gestures12">
+<link rel="stylesheet" href="./live/responsive-v1.css?v=20261128-gestures12a">
 <link rel="stylesheet" href="./live/config-menu-v2.css?v=20261128-live8h">
 <link rel="stylesheet" href="./live/sheet-adaptive-v1.css?v=20261128-editor8f">
 <link rel="stylesheet" href="./live/modules-adaptive-v3.4.css?v=20261128-live8h">
@@ -340,7 +340,6 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:no
       </div>
     </section>
   </main>
-  <div id="hud-toast" role="status" aria-live="polite" class="hud-toast" hidden></div>
   <div id="hud-boot-status" role="status" class="hud-boot">Inicializando motor…</div>
   <noscript><div class="hud-noscript">MIDI HUD necesita JavaScript para funcionar.</div></noscript>
 
@@ -439,13 +438,13 @@ import {installLibraryPicker} from "./live/library-picker-v34.mjs?v=20261128-lib
 import {receiveLibraryTransfer} from "./core/library-transfer-v34.mjs?v=20261127-drive7";
 import {installCloudSync} from "./core/sync-ui.mjs?v=20261127-return8";
 import {readOAuthSettingsReturn} from "./core/persistent-drive-auth.mjs?v=20261127-return8";
-import {renderLiveModules} from "./live/modules-v34.mjs?v=20261128-gestures12";
+import {renderLiveModules} from "./live/modules-v34.mjs?v=20261128-gestures12a";
 import {readLibrarySource} from "./core/library-storage.mjs?v=20261127-drive7";
 import {installHome} from "./live/home-qa.mjs?v=20261128-ble10";
 import {readSettings,saveSettings} from "./core/settings-v1.mjs";
 import {installMidiDevices} from "./live/midi-devices.mjs?v=20261128-ble10";
 import {chooseSheetColumns,sheetRowCounts,occupiedBeatSpans,installAdaptiveLeadSheet} from "./live/sheet-fit-v1.mjs?v=20261128-editor8f";
-import {installLiveViewMode} from "./live/view-mode.mjs?v=20261128-gestures12";
+import {installLiveViewMode} from "./live/view-mode.mjs?v=20261128-gestures12a";
 import {createSettings,installChannelPicker} from "./live/settings-qa.mjs?v=20261128-ble10";
 const SETTINGS=readSettings(localStorage);
 const $=s=>document.querySelector(s);
@@ -689,6 +688,6 @@ function render(){
  }
 })();
 </script>
-<script src="./live/live-controls-v1.js?v=20261128-gestures12" defer></script>
+<script src="./live/live-controls-v1.js?v=20261128-gestures12a" defer></script>
 </body>
 </html>

@@ -2,23 +2,11 @@
    Plain browser script: makes clicks visibly respond even when the motor is unavailable. */
 (()=>{
   "use strict";
-  const get=id=>document.getElementById(id);
-  const toast=get("hud-toast");
-  let timeout;
-  function feedback(text){
-    if(!toast)return;
-    toast.textContent=text;toast.hidden=false;
-    clearTimeout(timeout);
-    timeout=setTimeout(()=>{toast.hidden=true;},2700);
-  }
   function context(){
     const api=window.MIDIHUD_LIVE;
     const engine=api?.getEngine?.();
     const library=api?.getLibrary?.();
-    if(!engine||!library){
-      feedback("El motor aún no está listo. Comprueba la publicación y vuelve a cargar.");
-      return null;
-    }
+    if(!engine||!library)return null;
     return {engine,library};
   }
   function previewSong(delta){
@@ -69,11 +57,7 @@
     const {engine,library}=ctx;
     const vm=engine.getViewModel();
     if(vm.song.id!==vm.active.songId)return;
-    if(node.dataset.momentary){
-      const bpm=vm.tempo?.displayBpm;
-      feedback(bpm==null?"Tap Tempo":"Tap Tempo · "+bpm+" BPM");
-      return;
-    }
+    if(node.dataset.momentary)return;
     const song=library.songs.find(s=>s.id===vm.song.id);
     const index=Number(node.dataset.hudIndex);
     if(!song||!Number.isInteger(index)||index<0||index>=song.displaySlots.length)return;
@@ -99,11 +83,6 @@
     else if(/^[1-9]$/.test(event.key)){
       const module=grid?.hidden?null:grid?.querySelectorAll("[data-hud-index]")[Number(event.key)-1];
       module?.click();
-    }
-  });
-  document.querySelector(".settings")?.addEventListener("click",()=>{
-    if(!window.MIDIHUD_LIVE){
-      feedback("Configuración no disponible: el motor no se ha cargado.");
     }
   });
 })();
