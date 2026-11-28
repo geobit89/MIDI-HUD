@@ -1383,7 +1383,6 @@ function register(){
  $("midiToggleMode").onclick=()=>{stopMidiLearn();midiDraft.mode="toggle";commitMidiModule();};
  $("midiOnOffMode").onclick=()=>{stopMidiLearn();midiDraft.mode="onoff";if(draftNum("midiDraftOff")===draftNum("midiDraftValue"))setMidiNumber("midiDraftOff","midiOffDisplay",draftNum("midiDraftValue")===0?127:0);commitMidiModule();};
  $("midiModuleEdit").onclick=openMidiModule;
- $("midiAdvancedOpen").onclick=()=>$("midiAdvancedDialog").showModal();$("midiAdvancedClose").onclick=()=>$("midiAdvancedDialog").close();
  $("midiModuleX").onclick=()=>$("midiModuleDialog").close();
  $("midiModuleDialog").addEventListener("close",()=>{stopMidiLearn();midiDraft=null;});
  $("midiLearn").onclick=startMidiLearn;

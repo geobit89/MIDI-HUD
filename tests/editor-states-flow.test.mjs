@@ -689,3 +689,19 @@ test("MIDI Learn: filtra CC por módulo y guarda el borrador sin Aplicar",async(
  assert.equal(t.snapshot().committed.songs.find(s=>s.id===t.songId).displaySlots[0].midiValue,2);
  await t.context.api.save();assert.equal(t.snapshot().committed.songs.find(s=>s.id===t.songId).displaySlots[0].midiValue,4);
 });
+
+test('legacy MIDI interface is removed and historical multi-action bindings survive modern editor save',async()=>{
+ const html=readFileSync(new URL('../editor/v3.html',import.meta.url),'utf8');
+ assert.doesNotMatch(html,/id="midiAdvancedOpen"|id="midiAdvancedDialog"|Rompecabezas MIDI|Matriz del Chocolate/);
+ assert.match(html,/<div id="legacyMidiCompatibility" hidden inert aria-hidden="true">/);
+ const t=setup({tab:'midi',prepare(db,song,initial){
+  model.setBindingActions(db,100,127,[{type:'ACTIVATE_STATE',stateId:initial.id},{type:'SELECT_SONG',songId:song.id}],song.id);
+ }});
+ const previous=t.currentSong().midiBindings;
+ t.elements.get('presetBankDisplay').click();t.elements.get('songCC0').value='4';t.elements.get('songCC0').listeners.input();
+ t.elements.get('songPC').value='7';t.elements.get('songPC').listeners.input();
+ await t.context.api.save();
+ const saved=JSON.parse(t.storage.getItem(storageAPI.LIBRARY_KEY)).songs.find(s=>s.id===t.songId);
+ assert.deepEqual(saved.midiBindings,previous);
+ assert.deepEqual(saved.midiAddress,{cc0:4,pc:7});
+});
