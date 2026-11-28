@@ -73,8 +73,11 @@ const transportContext=await browser.newContext({viewport:{width:390,height:844}
 try{
  const p=await transportContext.newPage();await p.route('https://**',r=>r.abort());
  await p.addInitScript(()=>{
-  const characteristic=new EventTarget();characteristic.startNotifications=async()=>characteristic;
-  const device=new EventTarget();device.id='ble-fixture';device.name='Chocolate BLE';device.gatt={connected:false,async connect(){this.connected=true;return {getPrimaryService:async()=>({getCharacteristic:async()=>characteristic})}},disconnect(){this.connected=false;}};
+  const characteristic=new EventTarget();characteristic.startNotifications=async()=>{window.subscriptions++;return characteristic;};
+  window.subscriptions=0;window.bleAttempts=0;window.bleFailures=0;
+  const device=new EventTarget();device.id='ble-fixture';device.name='Chocolate BLE';device.gatt={connected:false,async connect(){window.bleAttempts++;if(window.bleFailures>0){window.bleFailures--;throw Error('simulated GATT failure');}this.connected=true;return {getPrimaryService:async()=>({getCharacteristic:async()=>characteristic})}},disconnect(){this.connected=false;}};
+  window.dropBle=()=>{device.gatt.connected=false;device.dispatchEvent(new Event('gattserverdisconnected'));};
+  window.sendBle=bytes=>{characteristic.value=new DataView(Uint8Array.from(bytes).buffer);characteristic.dispatchEvent(new Event('characteristicvaluechanged'));};
   window.transportSearches=0;
   Object.defineProperty(navigator,'bluetooth',{configurable:true,value:{requestDevice:async()=>{window.transportSearches++;return device}}});
   Object.defineProperty(navigator,'requestMIDIAccess',{configurable:true,value:async()=>({inputs:new Map()})});
@@ -86,6 +89,13 @@ try{
  assert.equal(await p.locator('#hud-midi-bluetooth').getAttribute('aria-pressed'),'true');
  await p.locator('#hud-midi-btn').click();await p.waitForFunction(()=>document.querySelector('#hud-midi-status').textContent.includes('Chocolate BLE'));
  assert.equal(await p.evaluate(()=>window.transportSearches),1);
+ assert.equal(await p.locator('#hud-midi-ble-indicator').getAttribute('data-state'),'connected');
+ const beforeLoss=await p.evaluate(()=>MIDIHUD_LIVE.getEngine().getState());
+ await p.evaluate(()=>{window.bleFailures=2;window.dropBle();});
+ await p.waitForFunction(()=>document.querySelector('#hud-midi-ble-indicator').dataset.state==='busy');
+ await p.waitForFunction(()=>window.bleAttempts>=4&&window.subscriptions===2&&document.querySelector('#hud-midi-status').dataset.connection==='connected',{},{timeout:20000});
+ assert.equal(await p.evaluate(()=>window.transportSearches),1);
+ assert.deepEqual(await p.evaluate(()=>MIDIHUD_LIVE.getEngine().getState()),beforeLoss);
  await p.locator('#hud-midi-usb').click();
  assert.ok((await p.locator('#hud-midi-status').textContent()).includes('Chocolate BLE'));
  await p.locator('#hud-midi-disconnect').click();

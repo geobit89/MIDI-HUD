@@ -90,3 +90,6 @@ Usuario solicita selector deslizante Bluetooth / USB en Ajustes > Dispositivos. 
 
 ### Revisión 9a — limpieza visual
 Usuario elimina el subtexto explicativo del selector Bluetooth / USB. Se conserva selector, búsqueda, mensajes reales de conexión y comportamiento MIDI. Sin cambios de funcionalidad ni publicación.
+
+## Revisión 10 — estabilidad BLE Web Windows (28/11)
+Prueba física usuario: Chocolate Plus descubierto y MIDI recibido en Windows navegador; pérdida de sesión navegador aunque continúa emparejado con PC. Causa inicial no determinada. Se corrige generación por sesión (no por intento), se conserva BluetoothDevice autorizado en memoria, reintentos 1/2/5 s sin selector incluso sin getDevices, nueva suscripción GATT, recuperación al volver a pestaña, cancelación manual y exclusión Web MIDI simultáneo. Estado real compartido por eventos con HOME: gris inactivo, azul conectado/azul pulsante conectando; se reutilizan icono/CSS existentes sin redefinir colores. Registro técnico acotado local en consola, sin telemetría externa. No se modifica motor, biblioteca, canal o sesión nativa. Test Windows GATT simulado: dos fallos consecutivos, reconexión sin getDevices ni selector, segunda suscripción, conservación de estado. Pendiente CI y pruebas reales de estabilidad. No publicado.
