@@ -76,16 +76,32 @@ jobs:
           import {readFileSync} from 'node:fs';
           import {runInNewContext} from 'node:vm';
           const html = readFileSync('/tmp/midihud-android-index.html', 'utf8');
-          const start = new URL('https://appassets.androidplatform.net/android-qa/index.html');
-          let target;
-          runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1], {
-            URL,
-            navigator: {userAgent: 'Mozilla/5.0 (Linux; Android 15; wv)'},
-            location: {href: start.href, search: '', hash: '', replace: url => target = new URL(url)},
-          });
-          assert.equal(target.origin, start.origin);
-          assert.equal(target.pathname, '/android-qa/v03-ble-test.html');
-          assert.equal(target.searchParams.get('home'), '1');
+          const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]);
+          assert.ok(scripts.length >= 2, 'Expected both anti-flash and startup scripts');
+          for (const navigator of [
+            {userAgent: 'Mozilla/5.0 (Linux; Android 15; wv)'},
+            {userAgentData: {platform: 'Android'}, userAgent: 'Mozilla/5.0'}
+          ]) {
+            const start = new URL('https://appassets.androidplatform.net/android-qa/index.html?settings=1#library');
+            const attributes = new Map();
+            let target, redirects = 0;
+            const sandbox = {
+              URL, navigator,
+              document: {documentElement: {setAttribute: (name, value) => attributes.set(name, value)}},
+              location: {href: start.href, search: start.search, hash: start.hash, replace: url => {
+                assert.ok(attributes.has('data-hud-redirect'), 'The anti-flash guard must precede navigation');
+                target = new URL(url); redirects++;
+              }},
+            };
+            // Execute all inline startup scripts in their original document order.
+            runInNewContext(scripts.join('\n;\n'), sandbox);
+            assert.equal(redirects, 1);
+            assert.equal(target.origin, start.origin);
+            assert.equal(target.pathname, '/android-qa/v03-ble-test.html');
+            assert.equal(target.searchParams.get('home'), '1');
+            assert.equal(target.searchParams.get('settings'), '1');
+            assert.equal(target.hash, '#library');
+          }
           JS
       - name: Verify APK application against canonical web source
         run: python3 scripts/native-web-bundle.py apk native/android/app/build/outputs/apk/debug/app-debug.apk
