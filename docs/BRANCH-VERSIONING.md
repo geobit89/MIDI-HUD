@@ -3,7 +3,7 @@
 ## Estado de continuidad verificado — 02/12/2026
 
 - **Línea de integración v8:** `integration/consolidacion-181126-v8`, SHA `1cc38d2ef71ea9b69b19c4d66fd1a19a0f7e47ae`.
-- **Carril de reparación/QA (no release):** `fix/unified-runtime-20261127`, HEAD `59e35b51a2466d15cbeeba76e0fb0f351b0e48bf` (commit 28/11/2026: `ci(android): publish one-time QA APK prerelease after verification`). No renumerar como v9 ni declarar producción/aceptación física por el nombre o por el commit.
+- **Carril de reparación/QA (no release):** `fix/unified-runtime-20261127`, código QA verificado en `59e35b51a2466d15cbeeba76e0fb0f351b0e48bf` (commit 28/11/2026: `ci(android): publish one-time QA APK prerelease after verification`). No renumerar como v9 ni declarar producción/aceptación física por el nombre o por el commit.
 - Comparación v8 → fix: **53 commits adelante, 1 detrás; ramas divergentes**. No fusionar ni promover hasta identificar y reconciliar el commit que falta y revisar el diff completo.
 - **`main` permanece separado:** SHA `6e2c41dc29c92b677fce101e4ce553be3959b29c` (25/11/2026).
 - **`integration/ios-unified-20261019` permanece histórica/aislada:** SHA `45f39aeced8edc7639f9966e119b2fadcef5d04f` (25/11/2026); no confundir con v8 ni con el carril QA.
