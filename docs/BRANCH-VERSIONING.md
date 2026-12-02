@@ -1,6 +1,18 @@
 # MIDI HUD — Registro de ramas y numeración global
 
-## Registro vigente — 18/11/2026
+## Estado de continuidad verificado — 02/12/2026
+
+- **Línea de integración v8:** `integration/consolidacion-181126-v8`, SHA `1cc38d2ef71ea9b69b19c4d66fd1a19a0f7e47ae`.
+- **Carril de reparación/QA (no release):** `fix/unified-runtime-20261127`, HEAD `59e35b51a2466d15cbeeba76e0fb0f351b0e48bf` (commit 28/11/2026: `ci(android): publish one-time QA APK prerelease after verification`). No renumerar como v9 ni declarar producción/aceptación física por el nombre o por el commit.
+- Comparación v8 → fix: **53 commits adelante, 1 detrás; ramas divergentes**. No fusionar ni promover hasta identificar y reconciliar el commit que falta y revisar el diff completo.
+- **`main` permanece separado:** SHA `6e2c41dc29c92b677fce101e4ce553be3959b29c` (25/11/2026).
+- **`integration/ios-unified-20261019` permanece histórica/aislada:** SHA `45f39aeced8edc7639f9966e119b2fadcef5d04f` (25/11/2026); no confundir con v8 ni con el carril QA.
+- Evidencia documentada en `docs/BIBLIOTECA-UNICA-20261127.md`: CI de Web/Windows/Android/iOS y validación física Web del 27/11. Siguen pendientes aceptación física nativa, Drive bidireccional real en clientes nativos y validación por dispositivo.
+- Para HEAD `59e35b5`, las consultas de commit-status y de runs asociados a PR no devolvieron registros. Esto **no prueba que Actions no se ejecutara**; la CI actual del HEAD queda sin evidencia confirmada en esta auditoría. Los runs citados en ClickUp/QA documentan SHAs anteriores y no deben atribuirse a este HEAD.
+- **Regla de promoción:** mantener v8 como línea de integración hasta decisión explícita; fix/ es rama auxiliar de corrección. Tras reconciliar el commit divergente, validar workflow runs del SHA exacto, revisar artefacto/APK, y completar la matriz física antes de cambiar estados de aceptación.
+
+
+## Registro de base — 18/11/2026 (histórico)
 
 La auditoría encuentra `feature/midi-connection-session`, creada después de las seis ramas registradas: se asigna v7 retrospectivamente, sin renombrarla. Nueva rama de consolidación: `integration/consolidacion-181126-v8` (v8, fecha 18/11/2026), única línea activa para esta entrega. Integra v6 y las correcciones del 18/11; las ramas anteriores se conservan como fuentes e histórico. No se renombra ni modifica `main`.
 
