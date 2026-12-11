@@ -1,7 +1,7 @@
 import {randomToken,sha256,seal,unseal} from "./crypto.mjs";
 import {prepareInitialSchema} from "./schema.mjs";
 
-const APP_ORIGIN="https://geobit1989-crypto.github.io";
+const APP_ORIGIN="https://geobit89.github.io";
 const NATIVE_ORIGINS=new Set(["https://appassets.androidplatform.net","https://midihud.local","hud://ios-test.localhost"]);
 const NATIVE_RETURN="native-qa";
 const ANDROID_RETURN="io.midihud.app.androidqa://oauth/complete";

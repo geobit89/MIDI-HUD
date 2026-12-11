@@ -4,7 +4,7 @@ import worker from "../src/index.mjs";
 import {randomToken,base64url,sha256,seal,unseal} from "../src/crypto.mjs";
 
 const SERVER="https://midihudaut.midihudapp.workers.dev";
-const ORIGIN="https://geobit1989-crypto.github.io";
+const ORIGIN="https://geobit89.github.io";
 const headers={"Origin":ORIGIN,"Content-Type":"application/json"};
 
 const api=(path,method="GET",data,extra={})=>
