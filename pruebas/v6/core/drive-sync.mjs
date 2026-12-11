@@ -148,7 +148,14 @@ export function createSyncController({storage,history,getLocal=()=>{const raw=re
   if(base)checkedLibrary(base);
   const owner=state.activeAccountId||(Object.keys(state.accounts).length===1?Object.keys(state.accounts)[0]:null);
   let merged;
-  if(!activeLibrary(captured)||authoritative&&(!base||(owner&&owner!==account.id))){
+  if(remote&&captured&&!activeLibrary(captured)&&!sameLibrary(captured,remote)){
+   // No aplicar Drive silenciosamente a una biblioteca con otro identificador.
+   const recoveryKey='midiHudSyncRecovery:'+id();
+   storage.setItem(recoveryKey,JSON.stringify({createdAt:now(),accountId:owner||account.id,base:null,local:captured,remote,conflicts:[{key:'library',label:'Identificador de biblioteca incompatible'}]}));
+   const choice=await resolveConflict({kind:'incompatible-library',incompatibleLibrary:true,conflicts:[{key:'library',label:'Identificador de biblioteca incompatible'}],recoveryKey,local:captured,remote});
+   if(!choice){status('conflict','El identificador de la biblioteca local no coincide con Drive. Ambas copias están conservadas; elige cuál mantener.');return {conflict:true};}
+   merged=choice==='local'?{...clone(captured),libraryId:remote.libraryId}:clone(remote);
+  }else if(!activeLibrary(captured)||authoritative&&(!base||(owner&&owner!==account.id))){
    // An unverified cache is not a second source of truth. Never upload it
    // into another account; preserve a divergent copy before adopting Drive.
    if(remote){
