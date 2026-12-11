@@ -1554,8 +1554,14 @@ function register(){
   if(!allowLeaving())return;
   try{
    const incoming=normalizeLibrary(JSON.parse(await file.text()));
+   const currentLibraryId=committed?.libraryId??null;
+   const incompatibleLibraryId=!!currentLibraryId&&incoming.libraryId!==currentLibraryId;
+   const prompt=incompatibleLibraryId
+    ?"El archivo pertenece a otra biblioteca. Si continúas, su contenido se importará en esta biblioteca y conservará su identificador para evitar que Drive lo reemplace. Se guardará una copia previa. ¿Continuar?"
+    :"¿Importar y reemplazar la biblioteca actual? Se guarda una copia previa.";
+   if(!window.confirm(prompt))return;
+   if(incompatibleLibraryId)incoming.libraryId=currentLibraryId;
    validateLibrary(incoming);
-   if(!window.confirm("¿Importar y reemplazar la biblioteca actual? Se guarda una copia previa."))return;
    const written=stripLegacyMidiBindings(migrateCatalog(incoming));replaceLibrary(localStorage,written,committed);
    committed=written;working=copy(written);clearDrafts();activeRep=working.repertoires[0]?.id??null;catalogMode=activeRep===null;masterSheetId=null;activeSong=(currentRep()?.songIds||repertoireContext(working).songIds)[0]??null;
    activeState=currentSong()?.initialStateId??null;activeModule=currentState()?.displayIndex??null;
