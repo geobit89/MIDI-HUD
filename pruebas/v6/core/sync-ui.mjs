@@ -21,7 +21,10 @@ function installStyle(){
 function chooseConflict(info){
  return new Promise(resolve=>{
   const panel=dialog('Cambios simultáneos');
-  panel.append(make('p','Se editaron los mismos datos en varios dispositivos. Ambas versiones ya están conservadas. La elección se aplica a los elementos en conflicto; los demás cambios se mantienen.'));
+  const explanation=info.incompatibleLibrary
+   ?'El identificador de esta biblioteca no coincide con Drive. Ambas copias ya están conservadas. Si conservas la copia de este dispositivo, se adaptará el identificador para sincronizarla con esta biblioteca.'
+   :'Se editaron los mismos datos en varios dispositivos. Ambas versiones ya están conservadas. La elección se aplica a los elementos en conflicto; los demás cambios se mantienen.';
+  panel.append(make('p',explanation));
   panel.append(make('p',info.conflicts.map(item=>item.label).join(' · ')));
   const summary=library=>library.repertoires.map(rep=>rep.name).join(', ');
   panel.append(make('p','Este dispositivo: '+summary(info.local)),make('p','Drive: '+summary(info.remote)));
